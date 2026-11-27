@@ -1,0 +1,9 @@
+supplier_id,name,category,country,created_date,payment_terms_days
+S001,Kokkinos Farm,milk,CY,2019-03-01,7
+S002,Ttooulis Goat Farm,milk,CY,2020-06-15,7
+S003,Agios Ambrosios Sheep Co-op,milk,CY,2018-01-10,7
+S004,Hellas Pack S.A.,packaging,GR,2021-02-01,30
+S005,Agros Ingredients Ltd,ingredients,CY,2019-09-01,30
+S006,Cool Logistics Ltd,logistics,CY,2022-04-01,30
+S007,Macchine Casearie Rossi S.r.l.,machinery,IT,2020-11-20,30
+S008,Prime Dairy Equipment Ltd,machinery,CY,2026-05-31,0

@@ -1,0 +1,17 @@
+customer_id,name,segment,country,payment_terms_days
+C001,Alpha Supermarkets,supermarket,CY,60
+C002,Metro Fresh Markets,supermarket,CY,75
+C003,Coral Bay Resort,hotel,CY,30
+C004,Amathus Beach Hotel,hotel,CY,30
+C005,Paphos Sunset Hotel,hotel,CY,30
+C006,Ayia Napa Blue Hotel,hotel,CY,30
+C007,Limassol Marina Suites,hotel,CY,30
+C008,Taverna Psarou,restaurant,CY,30
+C009,Meze House Nicosia,restaurant,CY,30
+C010,Old Port Grill,restaurant,CY,30
+C011,Fig Tree Kitchen,restaurant,CY,30
+C012,Larnaca Seafront Taverna,restaurant,CY,30
+C013,Troodos Mountain Inn,restaurant,CY,30
+C014,Kato Paphos Meze,restaurant,CY,30
+C015,Protaras Beach Bar,restaurant,CY,30
+C016,Mittelmeer Feinkost GmbH,export,DE,45

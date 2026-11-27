@@ -1,0 +1,10 @@
+obligation_id,name,category,counterparty,amount,frequency,day_of_month,months
+R01,Salaries (14 staff),payroll,Employees,28500,monthly,28,
+R02,Social insurance & GHS,payroll,Social Insurance Services,5200,monthly,10,
+R03,Rent: production unit,rent,Ypsonas Industrial Estates,3500,monthly,1,
+R04,Bank of Cyprus loan repayment,loan,Bank of Cyprus,6200,monthly,15,
+R05,Electricity,utilities,EAC,5400,monthly,20,
+R06,Water,utilities,Water Board of Limassol,600,monthly,25,
+R07,VAT payment,tax,Tax Department,9500,quarterly,10,"2,5,8,11"
+R08,Equipment & product insurance,insurance,Atlantic Insurance,8400,annual,15,6
+R09,Bank fees,bank,Bank of Cyprus,45,monthly,30,
