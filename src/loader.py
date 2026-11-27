@@ -40,6 +40,10 @@ def load_tables(source: str = "demo", data_dir: Path | None = None) -> dict[str,
             df[col] = pd.to_datetime(df[col], errors="coerce")
         tables[name] = df
 
+    # "months" is empty for monthly items: keep it as text ("" or "2,5,8,11"), never NaN
+    ro = tables["recurring_obligations"]
+    ro["months"] = ro["months"].fillna("").astype(str).str.replace(".0", "", regex=False)
+
     if source == "boc":
         from adapters.boc import load_bank_transactions   # written once the sandbox works
         tables["bank_transactions"] = load_bank_transactions()
