@@ -57,6 +57,20 @@ TOOLS = [
                     "financing on chosen invoices, temporary overdraft), amounts, fees, and the lowest "
                     "balance after the plan.",
      "input_schema": {"type": "object", "properties": {}}},
+    {"name": "what_if",
+     "description": "Test a scenario on the 60-day forecast and compare with today's forecast. Use for any "
+                    "'what if' question. Customer and supplier names must match the forecast's names.",
+     "input_schema": {"type": "object", "properties": {
+         "customer_delay": {"type": "object", "description": "customer name -> extra days they pay later",
+                            "additionalProperties": {"type": "integer"}},
+         "customer_lost": {"type": "array", "items": {"type": "string"},
+                           "description": "customers who stop paying"},
+         "collect_at_risk": {"type": "string", "description": "YYYY-MM-DD the abnormal late payer pays its overdue"},
+         "sales_change_pct": {"type": "integer", "description": "future sales change in %, e.g. 20 or -10"},
+         "new_monthly_cost": {"type": "array", "items": {}, "description": "[amount EUR, start YYYY-MM-DD]"},
+         "one_off": {"type": "array", "items": {}, "description": "[amount EUR, date YYYY-MM-DD]"},
+         "supplier_delay": {"type": "object", "additionalProperties": {"type": "integer"},
+                            "description": "supplier name -> days paid later"}}}},
     {"name": "what_if_pay_held_payments",
      "description": "Forecast if ALL held/review supplier payments were paid anyway (to show the impact).",
      "input_schema": {"type": "object", "properties": {}}},
@@ -87,13 +101,20 @@ class Engine:
                     "reminder_tone", "why"]
             return {"late_payers": late_payer_list(self.tables)[cols].round(2).to_dict("records")}
         if name == "payment_checks":
-            cols = ["payment_id", "supplier", "amount", "decision", "risk_score", "reasons"]
+            cols = ["payment_id", "supplier", "amount", "decision", "risk_score", "reasons", "trust", "trust_status"]
             return {"payments": self.scored[cols].round(2).to_dict("records")}
         if name == "cash_gap_plan":
             from actions import build_gap_plan
             plan = build_gap_plan(self.res, self.tables)
             return {"steps": plan.steps, "summary": plan.summary,
                     "financed_invoices": plan.financed.to_dict("records")}
+        if name == "what_if":
+            from whatif import _summary, apply_whatif, verdict
+            w = apply_whatif(self.res, args)
+            base = _summary(self.res.daily, self.res.summary["start_balance"])
+            return {"verdict": verdict(base, w.summary), "changes": w.changes,
+                    "today": base, "what_if": w.summary,
+                    "known_customers": sorted(self.res.events[self.res.events.amount > 0].party.unique())}
         if name == "what_if_pay_held_payments":
             return {"if_all_paid": build_forecast(self.tables).summary,
                     "with_holds": self.res.summary}

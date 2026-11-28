@@ -47,6 +47,8 @@ WEIGHTS = {
     "shared_iban":            30,  # this IBAN also belongs to ANOTHER supplier (ghost vendor)
     "velocity_new_iban":      20,  # 2+ payments to the same recently-added IBAN within 1 day
     "split_below_limit":      25,  # several invoices just under the approval limit in 7 days
+    # --- added 28 Nov (independent sources, see trust.py) ---
+    "vop_no_match":           40,  # the payee's bank says the account holder is someone else
 }
 REVIEW_FROM, HOLD_FROM = 30, 60
 RECENT_CHANGE_DAYS = 30
@@ -184,13 +186,25 @@ def score_payments(tables: dict, today: pd.Timestamp = TODAY) -> pd.DataFrame:
             hits.append(("split_below_limit",
                          f"{len(near_limit)} invoices just under the EUR {APPROVAL_LIMIT:,} approval limit within 7 days"))
 
-        score = min(100, sum(WEIGHTS[s] for s, _ in hits))
+        # --- 9. Independent sources: trust signals and Verification of Payee -----
+        from trust import IDENTITY_SIGNALS, TRUST_POINTS, trust_for_payment
+        trust, extra = trust_for_payment(sup["name"], p.iban, sup.country, tables, today)
+        hits += extra
+        risk = sum(WEIGHTS[s] for s, _ in hits)
+        identity = sum(WEIGHTS[s] for s, _ in hits if s in IDENTITY_SIGNALS)
+        offset = min(identity, sum(TRUST_POINTS[t] for t, _ in trust))   # trust offsets identity risk only
+        score = max(0, min(100, risk - offset))
+        n_paid = len(sup_paid)
         rows.append({
             "payment_id": p.payment_id, "supplier": sup["name"], "supplier_invoice_no": p.supplier_invoice_no,
             "amount": p.amount, "iban": p.iban, "channel": p.request_channel,
             "risk_score": score, "decision": _decision(score),
             "signals": [s for s, _ in hits],
             "reasons": [f"{why} (+{WEIGHTS[s]})" for s, why in hits],
+            "trust": [why for _, why in trust],
+            "trust_offset": offset,
+            "trust_status": (f"Trusted supplier: {n_paid} verified payments" if n_paid >= 3
+                             else "New supplier" if n_paid == 0 else f"{n_paid} past payments"),
         })
 
     return pd.DataFrame(rows).sort_values("risk_score", ascending=False).reset_index(drop=True)

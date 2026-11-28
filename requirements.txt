@@ -1,5 +1,6 @@
 pandas>=2.3,<3
 numpy>=1.26,<2
+pyarrow>=15,<20          # newer pyarrow needs NumPy 2
 requests>=2.31
 streamlit>=1.38
 plotly>=5.20

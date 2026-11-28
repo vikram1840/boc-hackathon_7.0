@@ -63,23 +63,28 @@ def _action(row, eligible: bool, check) -> str:
 
 
 def build_log(tables: dict, scored: pd.DataFrame, checks: dict | None = None,
-              today: pd.Timestamp = TODAY) -> pd.DataFrame:
-    """checks = {payment_id: (outcome, result)} from the supplier known-facts check."""
+              today: pd.Timestamp = TODAY, confirmed: set | None = None) -> pd.DataFrame:
+    """checks = {payment_id: (outcome, result)} from the supplier known-facts check.
+    confirmed = payment_ids the owner marked as genuine (false alarm)."""
     import supplier_check as sc
 
-    checks = checks or {}
+    checks, confirmed = checks or {}, confirmed or set()
     rows = []
     for r in scored[scored.decision != "PAY"].itertuples():
         check = checks.get(r.payment_id)
         decision = check[1]["new_decision"] if check else r.decision
         score = check[1]["new_score"] if check else r.risk_score
+        if r.payment_id in confirmed:
+            decision = "PAY"
+            check = None
         rows.append({
             "logged_on": pd.to_datetime(tables["pending_payments"].set_index("payment_id")
                                         .loc[r.payment_id, "requested_date"]),
             "type": "Supplier payment", "party": r.supplier, "reference": r.supplier_invoice_no,
             "amount": r.amount, "risk_score": score, "decision": decision,
             "reason": "; ".join(x.split(" (+")[0] for x in r.reasons[:3]),
-            "action_taken": _action(r, sc.eligible(tables, r), check),
+            "action_taken": ("Owner confirmed genuine (false alarm) after checking. Paid; rule weight noted."
+                             if r.payment_id in confirmed else _action(r, sc.eligible(tables, r), check)),
             "status": "Resolved" if decision == "PAY" else "Open"})
 
     for p in late_payer_list(tables, today).itertuples():

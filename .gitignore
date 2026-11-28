@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 data/api_samples/token_*.json
 outputs/
+data/boc_session.json
