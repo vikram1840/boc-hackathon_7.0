@@ -361,6 +361,24 @@ def funding_curve(base, use_inv: bool, use_od: bool, plan=None):
 
 
 CHART_CFG = {"displayModeBar": False}
+
+
+def add_line_red_below_zero(fig, df, name, color, width=3.0, dash="solid", showlegend=True):
+    """Draw a balance line in its colour above zero and in red where the balance is below zero."""
+    xs, ys = [], []
+    d, b = list(df.date), list(df.balance)
+    for i in range(len(b)):
+        if i and (b[i - 1] < 0) != (b[i] < 0):            # insert the exact zero crossing
+            t = b[i - 1] / (b[i - 1] - b[i])
+            xs.append(d[i - 1] + (d[i] - d[i - 1]) * t)
+            ys.append(0.0)
+        xs.append(d[i]); ys.append(b[i])
+    pos = [y if y >= 0 else None for y in ys]
+    neg = [y if y <= 0 else None for y in ys]
+    fig.add_scatter(x=xs, y=pos, name=name, mode="lines", connectgaps=False, showlegend=showlegend,
+                    line=dict(color=color, width=width, dash=dash))
+    fig.add_scatter(x=xs, y=neg, name=L("Short of money", "Έλλειμμα"), mode="lines", connectgaps=False,
+                    showlegend=False, line=dict(color=CORAL_D, width=width, dash=dash), hoverinfo="skip")
 from actions import ADVANCE_RATE_YEAR, SERVICE_FEE                       # noqa: E402
 OD_RATE = 0.075           # short overdraft interest, per year (illustrative, bank-style)
 
@@ -431,10 +449,11 @@ if PAGE == "today":
 
     def spark(daily, color, after=None):
         f = go.Figure()
-        f.add_scatter(x=daily.date, y=daily.balance, mode="lines",
-                      line=dict(color=color, width=2.5, dash="dot" if after is not None else "solid"))
         if after is not None:
-            f.add_scatter(x=after.date, y=after.balance, mode="lines", line=dict(color=TEAL, width=3))
+            f.add_scatter(x=daily.date, y=daily.balance, mode="lines", line=dict(color="#9AA5B1", width=2, dash="dot"))
+            add_line_red_below_zero(f, after, "", TEAL, 3)
+        else:
+            add_line_red_below_zero(f, daily, "", TEAL_D, 2.5)
         f.add_hline(y=0, line_color="#C9CED6", line_dash="dot")
         f.update_layout(height=150, margin=dict(l=0, r=0, t=4, b=0), showlegend=False,
                         plot_bgcolor="white", paper_bgcolor="white",
@@ -669,17 +688,16 @@ if PAGE == "plan":
         f = go.Figure()
         lo = min(base.balance.min(), *(x.balance.min() for x in (fixed, wi) if x is not None), 0)
         f.add_hrect(y0=lo * 1.15 - 1000, y1=0, fillcolor="rgba(238,106,95,0.07)", line_width=0)
-        f.add_scatter(x=base.date, y=base.balance, name=L("If nothing changes", "Αν δεν αλλάξει τίποτα"),
-                      line=dict(color="#8A949E" if (fixed is not None or wi is not None) else TEAL_D,
-                                width=2.5 if (fixed is not None or wi is not None) else 3.5,
-                                dash="dot" if (fixed is not None or wi is not None) else "solid"))
+        if fixed is not None or wi is not None:
+            f.add_scatter(x=base.date, y=base.balance, name=L("If nothing changes", "Αν δεν αλλάξει τίποτα"),
+                          line=dict(color="#8A949E", width=2.5, dash="dot"))
+        else:
+            add_line_red_below_zero(f, base, L("If nothing changes", "Αν δεν αλλάξει τίποτα"), TEAL_D, 3.5)
         if fixed is not None:
-            f.add_scatter(x=fixed.date, y=fixed.balance,
-                          name=L("With the fix" + (" + what if" if wi is not None else ""), "Με τη λύση" + (" + κι αν" if wi is not None else "")),
-                          line=dict(color=TEAL, width=3.5))
+            add_line_red_below_zero(f, fixed, L("With the fix" + (" + what if" if wi is not None else ""),
+                                                "Με τη λύση" + (" + κι αν" if wi is not None else "")), TEAL, 3.5)
         if wi is not None:
-            f.add_scatter(x=wi.date, y=wi.balance, name=L("With your “what if”", "Με το «κι αν»"),
-                          line=dict(color=AMBER, width=3.5))
+            add_line_red_below_zero(f, wi, L("With your “what if”", "Με το «κι αν»"), AMBER, 3.5)
         f.add_vline(x=TODAY, line_color="#C9CED6")
         f.add_annotation(x=TODAY, y=1, yref="paper", text=L("today", "σήμερα"), showarrow=False,
                          xanchor="left", font=dict(color="#6A7B80"))
