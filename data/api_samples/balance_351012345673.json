@@ -1,0 +1,22 @@
+[
+  {
+    "bankId": "BCYPCY2N",
+    "accountId": "351012345673",
+    "accountAlias": "GEORGE",
+    "accountType": "SAVINGS",
+    "accountName": "GEORGE ANDREOU",
+    "IBAN": "CY34002003510000001234567300",
+    "currency": "EUR",
+    "infoTimeStamp": "1511779237",
+    "balances": [
+      {
+        "amount": 50150,
+        "balanceType": "AVAILABLE"
+      },
+      {
+        "amount": 50150,
+        "balanceType": "CURRENT"
+      }
+    ]
+  }
+]

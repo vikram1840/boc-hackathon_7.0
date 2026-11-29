@@ -15,6 +15,9 @@ ONE-TIME CONNECT (interactive, about 3 minutes):
   6. Activate            PATCH /v1/subscriptions/{id} with the USER token  -> ACTV
   7. Read                GET /v1/accounts (+ statement) with the CLIENT token + subscriptionId header
 
+Activated in Postman instead (BoC's collection)? Give the app that subscription:
+    python src/adapters/boc.py use Subid000001-XXXXXXXXXXXXX
+
 The subscriptionId is saved to data/boc_session.json (lasts ~90 days), so afterwards the app can
 read live data with only a fresh client token:
     python src/adapters/boc.py test        # list accounts + latest transactions
@@ -140,6 +143,11 @@ def accounts(ctoken: str, subscription_id: str) -> list:
     return body if isinstance(body, list) else body.get("accounts", [body])
 
 
+def balance(ctoken: str, subscription_id: str, account_id: str):
+    r = requests.get(f"{BASE}/v1/accounts/{account_id}/balance", headers=_headers(ctoken, subscription_id), timeout=30)
+    return _one(_save(f"balance_{account_id}", r)) if r.ok else None
+
+
 def statement(ctoken: str, subscription_id: str, account_id: str,
               start: str = "01/01/2024", end: str | None = None, max_count: int = 200) -> dict:
     end = end or date.today().strftime("%d/%m/%Y")
@@ -216,13 +224,26 @@ def connect():
     test(ctok, sub)
 
 
+def use(subscription_id: str):
+    """Use a subscription activated elsewhere (e.g. in BoC's Postman collection): save it, then test."""
+    SESSION.write_text(json.dumps({"subscriptionId": subscription_id.strip(),
+                                   "connected_at": time.strftime("%Y-%m-%d %H:%M"), "via": "postman"}))
+    print(f"Saved subscription {subscription_id.strip()} to {SESSION.relative_to(ROOT)}")
+    test()
+
+
 def test(ctok: str | None = None, sub: str | None = None):
+    if not sub and not SESSION.exists():
+        raise SystemExit("No subscription saved. Run: python src/adapters/boc.py use <subscriptionId>")
     sub = sub or json.loads(SESSION.read_text())["subscriptionId"]
     ctok = ctok or client_token()
     accs = accounts(ctok, sub)
     for a in accs:
+        b = balance(ctok, sub, a.get("accountId"))
+        bal = b.get("balances", [b])[0] if isinstance(b, dict) and b.get("balances") else b
+        amount = (bal or {}).get("amount") if isinstance(bal, dict) else None
         print(f"   {a.get('accountId')}  {a.get('accountName', '')}  {a.get('accountType', '')}  "
-              f"{a.get('IBAN', '')}")
+              f"{a.get('IBAN', '')}  balance: {amount if amount is not None else '(see balance json)'}")
     first = accs[0]
     df = statement_to_bank_transactions(statement(ctok, sub, first["accountId"]), first)
     print(f"\n   Statement {first['accountId']}: {len(df)} transactions")
@@ -232,6 +253,44 @@ def test(ctok: str | None = None, sub: str | None = None):
     print(f"\n   saved in our table format -> {out.relative_to(ROOT)}")
 
 
+def status(subscription_id: str | None = None):
+    """Evidence for the BoC team: is the client token valid, and what state is the subscription in?"""
+    env = _env()
+    r = requests.post(f"{BASE}/oauth2/token", timeout=30, data={
+        "grant_type": "client_credentials", "client_id": env["BOC_CLIENT_ID"],
+        "client_secret": env["BOC_CLIENT_SECRET"], "scope": "TPPOAuth2Security"})
+    body = r.json() if r.ok else {}
+    print(f"\nClient ID      : {env['BOC_CLIENT_ID']}")
+    print(f"Client token   : HTTP {r.status_code}, token_type={body.get('token_type')}, "
+          f"scope={body.get('scope')}, expires_in={body.get('expires_in')}, "
+          f"length={len(body.get('access_token', ''))} (token itself not shown)")
+    if not r.ok:
+        print("               ", r.text[:300])
+        return
+    if not subscription_id:
+        last = SAMPLES / "subscription_created.json"
+        subscription_id = _one(json.loads(last.read_text())).get("subscriptionId") if last.exists() else None
+    if not subscription_id:
+        print("No subscription yet: run connect.")
+        return
+    r2 = requests.get(f"{BASE}/v1/subscriptions/{subscription_id}",
+                      headers=_headers(body["access_token"]), timeout=30)
+    sub = _one(_save("subscription_status", r2))
+    print(f"Subscription   : {subscription_id}  HTTP {r2.status_code}")
+    if isinstance(sub, dict):
+        print(f"  status       : {sub.get('status')}")
+        print(f"  selected     : {[a.get('accountId') for a in (sub.get('selectedAccounts') or [])]}")
+        print(f"  expires      : {sub.get('expirationDate')}")
+    print("\nPENDING = consent not completed · INPROGRESS = consent OK, only the code exchange missing · ACTV = done")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "connect"
-    {"connect": connect, "test": test}.get(cmd, connect)()
+    if cmd == "status":
+        status(sys.argv[2] if len(sys.argv) > 2 else None)
+    elif cmd == "use":
+        if len(sys.argv) < 3:
+            raise SystemExit("Usage: python src/adapters/boc.py use <subscriptionId>")
+        use(sys.argv[2])
+    else:
+        {"connect": connect, "test": test}.get(cmd, connect)()

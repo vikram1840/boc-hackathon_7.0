@@ -33,7 +33,39 @@ _ver = tuple(int(x) for x in st.__version__.split(".")[:2])
 WIDE = {"width": "stretch"} if _ver >= (1, 46) else {"use_container_width": True}
 
 BLUE, GREY, DARK, SOFT = "#A9C4DE", "#C9CED6", "#3F6E9A", "#F7F9FB"
-st.set_page_config(page_title="Cash & Safety Copilot", page_icon="💶", layout="wide")
+st.set_page_config(page_title="Kalimera · cash and payment safety", page_icon="☕", layout="wide")
+LOGO = (Path(__file__).resolve().parent / "assets" / "kalimera_logo.svg").read_text()
+
+# ---------------------------------------------------------------- look and feel
+st.markdown("""
+<style>
+#MainMenu, footer, [data-testid="stDecoration"], .stAppDeployButton {display: none !important;}
+header[data-testid="stHeader"] {background: transparent;}
+.block-container {padding-top: 1.2rem; max-width: 1280px;}
+.k-hero {display:flex; align-items:center; justify-content:space-between; gap:1.5rem;
+         background:#EEF3F8; border:1px solid #DCE6F0; border-radius:18px; padding:1rem 1.6rem; margin-bottom:0.8rem;}
+.k-brand {display:flex; align-items:center; gap:1.1rem;}
+.k-brand svg {width:64px; height:66px;}
+.k-name {font-size:2.3rem; font-weight:700; color:#1F3A5A; line-height:1;}
+.k-tag {font-size:1.02rem; color:#3F6E9A; margin-top:0.35rem;}
+.k-desc {font-size:0.86rem; color:#6B7787; margin-top:0.15rem;}
+.k-side {text-align:right; font-size:0.85rem; color:#6B7787; line-height:1.6;}
+.k-pill {display:inline-block; background:white; border:1px solid #DCE6F0; border-radius:999px;
+         padding:0.1rem 0.7rem; color:#1F3A5A; font-weight:600; margin-left:0.3rem;}
+.stTabs [data-baseweb="tab-list"] {gap:0.4rem;}
+.stTabs [data-baseweb="tab"] {font-size:1rem; padding:0.4rem 0.9rem; border-radius:10px 10px 0 0;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius:16px !important; border-color:#E1E7EE !important;
+         box-shadow:0 4px 14px rgba(31,58,90,0.06);}
+.k-hello {font-size:1.6rem; font-weight:600; color:#1F3A5A; margin:0.4rem 0 0.1rem 0;}
+.k-sub {color:#6B7787; margin-bottom:0.8rem;}
+.k-kick {font-size:0.8rem; letter-spacing:0.08em; color:#6B7787; font-weight:600;}
+.k-big {font-size:1.9rem; font-weight:700; color:#1F3A5A; line-height:1.15; margin:0.35rem 0;}
+.k-big.warn {color:#A9532A;}
+.k-line {color:#4A5566; font-size:0.95rem; min-height:2.8rem;}
+.k-done {background:#EEF6F1; border:1px solid #CFE6D8; color:#24613F; border-radius:12px; padding:0.7rem 0.9rem;
+         font-size:0.92rem; margin-top:0.6rem;}
+[data-testid="stSidebar"] {background:#F5F8FB;}
+</style>""", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -51,8 +83,8 @@ tables, scored = get_data()
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.markdown("### 💶 Cash & Safety")
-    st.caption("A Bank of Cyprus feature inside Jinius")
+    st.markdown("### ☕ Kalimera")
+    st.caption("Cash-flow planning and payment protection for small businesses · by Bank of Cyprus, inside Jinius")
     st.markdown("**Kyriakou Dairy Ltd**  \nHalloumi producer, Limassol")
     st.caption(f"Demo date: {TODAY:%d %B %Y}")
     st.divider()
@@ -68,11 +100,139 @@ held = (held_invoice_numbers(scored) - confirmed_inv) if apply_holds else set()
 res = build_forecast(tables, held_invoice_nos=held)
 s = res.summary
 
-TABS = {"English": ["📈 Overview", "🔮 What-if planner", "⏰ Late payers", "🛡️ Payment protection",
+st.markdown(f"""<div class="k-hero"><div class="k-brand">{LOGO}<div>
+<div class="k-name">Kalimera</div>
+<div class="k-tag">Your business, checked before your first coffee.</div>
+<div class="k-desc">Cash-flow planning and payment protection for small businesses</div></div></div>
+<div class="k-side">by <b>Bank of Cyprus</b> · inside <b>Jinius</b><br>
+<span class="k-pill">Kyriakou Dairy Ltd</span><span class="k-pill">{TODAY:%d %b %Y}</span></div></div>""",
+            unsafe_allow_html=True)
+
+TABS = {"English": ["☕ Today", "📈 Overview", "🔮 What-if planner", "⏰ Late payers", "🛡️ Payment protection",
                     "🔌 Connected data"],
-        "Greek": ["📈 Επισκόπηση", "🔮 Σενάρια «τι θα γινόταν αν»", "⏰ Καθυστερήσεις πληρωμών",
+        "Greek": ["☕ Σήμερα", "📈 Επισκόπηση", "🔮 Σενάρια «τι θα γινόταν αν»", "⏰ Καθυστερήσεις πληρωμών",
                   "🛡️ Προστασία πληρωμών", "🔌 Συνδεδεμένα δεδομένα"]}
-tab1, tab_w, tab2, tab3, tab5 = st.tabs(TABS[LANG])
+tab_today, tab1, tab_w, tab2, tab3, tab5 = st.tabs(TABS[LANG])
+
+# ---------------------------------------------------------------- 0. Today: three answers, three clicks
+with tab_today:
+    hello, sub = {"English": ("Kalimera, Andreas ☕", "Three things need you today, before your coffee gets cold."),
+                  "Greek": ("Καλημέρα, Ανδρέα ☕", "Τρία πράγματα σας χρειάζονται σήμερα, πριν κρυώσει ο καφές σας.")}[LANG]
+    st.markdown(f"<div class='k-hello'>{hello}</div><div class='k-sub'>{sub}</div>", unsafe_allow_html=True)
+    c_cash, c_safe, c_owed = st.columns(3, gap="medium")
+
+    def spark(daily, color, after=None):
+        f = go.Figure()
+        f.add_scatter(x=daily.date, y=daily.balance, mode="lines", line=dict(color=color, width=2.5,
+                      dash="dot" if after is not None else "solid"), name="Today's path")
+        if after is not None:
+            f.add_scatter(x=after.date, y=after.balance, mode="lines", line=dict(color="#3F6E9A", width=3),
+                          name="With BoC financing")
+        f.add_hline(y=0, line_color="#C9CED6", line_dash="dot")
+        f.update_layout(height=150, margin=dict(l=0, r=0, t=4, b=0), showlegend=False,
+                        plot_bgcolor="white", paper_bgcolor="white",
+                        xaxis=dict(showgrid=False, tickformat="%d %b"), yaxis=dict(showgrid=False, visible=False))
+        return f
+
+    # ---- 1. cash
+    with c_cash.container(border=True, key="card_cash"):
+        st.markdown("<div class='k-kick'>💶 CASH</div>", unsafe_allow_html=True)
+        if s["first_negative_date"]:
+            plan = build_gap_plan(res, tables)
+            p = plan.summary
+            st.markdown(f"<div class='k-big warn'>You run short on {s['first_negative_date']:%d %B}</div>"
+                        f"<div class='k-line'>Lowest point {eur(s['lowest_balance'])} on "
+                        f"{s['lowest_date']:%d %B}, unless you act now.</div>", unsafe_allow_html=True)
+            fixed = st.session_state.get("today_fix", False)
+            st.plotly_chart(spark(plan.daily_before, "#A9532A" if not fixed else "#9AA5B1",
+                                  plan.daily_after if fixed else None),
+                            config={"displayModeBar": False}, key="spark_cash", **WIDE)
+            if not fixed:
+                if st.button("Fix it", type="primary", key="btn_fix", **WIDE):
+                    st.session_state.today_fix = True
+                    st.rerun()
+            else:
+                st.markdown(f"<div class='k-done'>✅ <b>Gap closed.</b> Bank of Cyprus advances "
+                            f"{eur(p['advance_total'])} on {p['invoices_financed']} Jinius invoices"
+                            f"{' + ' + eur(p['overdraft_needed']) + ' overdraft' if p['overdraft_needed'] else ''}"
+                            f" · fee {eur(p['fee_total'])}. Repaid automatically when customers pay.</div>",
+                            unsafe_allow_html=True)
+        else:
+            st.markdown("<div class='k-big'>Cash is fine for 60 days</div>"
+                        "<div class='k-line'>Your balance stays positive.</div>", unsafe_allow_html=True)
+
+    # ---- 2. payment safety
+    with c_safe.container(border=True, key="card_safe"):
+        st.markdown("<div class='k-kick'>🛡️ PAYMENT SAFETY</div>", unsafe_allow_html=True)
+        risky = scored[(scored.decision == "HOLD") & ~scored.payment_id.isin(confirmed)] \
+            .sort_values("risk_score", ascending=False)
+        if len(risky):
+            r0 = risky.iloc[0]
+            n = len(risky)
+            why = r0.reasons[0] if len(r0.reasons) else "Unusual payment"
+            st.markdown(f"<div class='k-big warn'>{n} payment{'s' if n > 1 else ''} look{'' if n > 1 else 's'} "
+                        f"like a scam</div><div class='k-line'><b>{eur(r0.amount)} to {r0.supplier}</b><br>"
+                        f"{why}</div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='font-size:3.2rem;text-align:center;margin:0.6rem 0'>🛑</div>"
+                        f"<div style='text-align:center;color:#6B7787;font-size:0.9rem;margin-bottom:0.8rem'>"
+                        f"Risk {int(r0.risk_score)}/100 · {eur(risky.amount.sum())} at stake</div>",
+                        unsafe_allow_html=True)
+            if not st.session_state.get("today_hold"):
+                if st.button("Hold it", type="primary", key="btn_hold", **WIDE):
+                    st.session_state.today_hold = True
+                    st.rerun()
+            else:
+                st.markdown(f"<div class='k-done'>✅ <b>Held.</b> {eur(risky.amount.sum())} protected. "
+                            f"We asked {r0.supplier} to confirm the bank details by phone, using the number "
+                            f"on file, not the one in the email.</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div class='k-big'>All payments look safe</div>", unsafe_allow_html=True)
+
+    # ---- 3. money owed
+    with c_owed.container(border=True, key="card_owed"):
+        st.markdown("<div class='k-kick'>⏰ MONEY OWED TO YOU</div>", unsafe_allow_html=True)
+        late_t = late_payer_list(tables)
+        if len(late_t):
+            lp = late_t.sort_values("overdue_amount", ascending=False).iloc[0]
+            st.markdown(f"<div class='k-big'>{lp['name']} owes you {eur(lp['overdue_amount'])}</div>"
+                        f"<div class='k-line'>{int(lp['max_days_overdue'])} days late · usually "
+                        f"{lp['usual_delay']:.0f} days · {len(late_t)} customers to chase in total</div>",
+                        unsafe_allow_html=True)
+            st.markdown(f"<div style='font-size:3.2rem;text-align:center;margin:0.6rem 0'>✉️</div>"
+                        f"<div style='text-align:center;color:#6B7787;font-size:0.9rem;margin-bottom:0.8rem'>"
+                        f"Reminder tone: {lp['reminder_tone']}</div>", unsafe_allow_html=True)
+            rkey = f"today_rem_{LANG}"
+            if rkey not in st.session_state:
+                if st.button("Send reminder", type="primary", key="btn_rem", **WIDE):
+                    import config
+                    from copilot import draft_reminder
+                    with st.spinner("Writing the reminder…"):
+                        try:
+                            st.session_state[rkey] = draft_reminder(lp.to_dict(), LANG) \
+                                if config.get("ANTHROPIC_API_KEY") else None
+                        except Exception:
+                            st.session_state[rkey] = None
+                        if not st.session_state[rkey]:
+                            st.session_state[rkey] = (f"Dear {lp['name']},\n\nA friendly reminder that "
+                                                      f"{eur(lp['overdue_amount'])} is now overdue. Could you "
+                                                      f"let us know when we can expect payment?\n\n"
+                                                      f"Kind regards,\nAndreas, Kyriakou Dairy")
+                    st.rerun()
+            else:
+                st.markdown("<div class='k-done'>✅ <b>Reminder ready.</b> Edit it and send.</div>",
+                            unsafe_allow_html=True)
+                st.text_area("Reminder", st.session_state[rkey], height=170, label_visibility="collapsed",
+                             key="today_rem_text")
+        else:
+            st.markdown("<div class='k-big'>Nobody is late</div>", unsafe_allow_html=True)
+
+    if any(st.session_state.get(k) for k in ("today_fix", "today_hold")):
+        if st.button("↺ Reset demo", key="btn_reset_today"):
+            for k in ("today_fix", "today_hold", "today_rem_English", "today_rem_Greek"):
+                st.session_state.pop(k, None)
+            st.rerun()
+    st.caption("Numbers are computed by the forecast and payment checks; the AI only writes the words. "
+               "Details are in the other tabs.")
 
 # ---------------------------------------------------------------- 1. Overview
 with tab1:
@@ -268,8 +428,10 @@ with tab_w:
             (sp, n), = lev["supplier_delay"].items()
             st.session_state.wi_sup, st.session_state.wi_sup_days = [sp], n
 
-    st.selectbox("Start from an example", ["(build your own)"] + list(PRESETS), key="wi_preset",
-                 on_change=_load_preset)
+    st.selectbox("Start from an example", ["(build your own)"] + list(PRESETS), key="wi_preset")
+    if st.session_state.get("wi_preset_applied") != st.session_state.wi_preset:
+        _load_preset()                       # set the controls below before they are drawn
+        st.session_state.wi_preset_applied = st.session_state.wi_preset
 
     left, right = st.columns(2)
     with left.container(border=True):
@@ -482,17 +644,153 @@ with tab3:
 
 # ---------------------------------------------------------------- 5. Connected data
 with tab5:
+    import json as _json
+
+    from adapters import boc as boc_api
+
+    SAMPLES = boc_api.SAMPLES
+
+    def _find_amount(obj):
+        """First numeric 'amount'-like value in a BoC balance answer (shapes vary)."""
+        if isinstance(obj, dict):
+            for k in ("availableBalance", "balanceAmount", "amount", "balance"):
+                v = obj.get(k)
+                if isinstance(v, (int, float, str)):
+                    try:
+                        return float(v)
+                    except ValueError:
+                        pass
+            for v in obj.values():
+                r = _find_amount(v)
+                if r is not None:
+                    return r
+        if isinstance(obj, list):
+            for v in obj:
+                r = _find_amount(v)
+                if r is not None:
+                    return r
+        return None
+
+    def _read(name):
+        f = SAMPLES / name
+        return _json.loads(f.read_text()) if f.exists() else None
+
+    st.markdown("#### 🏦 Bank of Cyprus: live open banking (PSD2 sandbox)")
+    session = _json.loads(boc_api.SESSION.read_text()) if boc_api.SESSION.exists() else None
+    if not session:
+        st.info("Not linked yet. In Terminal: `python src/adapters/boc.py use <subscriptionId>` "
+                "(the subscription activated in Postman), then refresh this page.")
+    else:
+        c1, c2 = st.columns([3, 1])
+        c1.success(f"Connected ✅ · subscription `{session['subscriptionId']}` · linked {session.get('connected_at', '')}"
+                   f" · consent valid about 90 days")
+        if c2.button("🔄 Refresh from Bank of Cyprus", **WIDE):
+            with st.spinner("Calling Bank of Cyprus…"):
+                try:
+                    tok = boc_api.client_token()
+                    accs = boc_api.accounts(tok, session["subscriptionId"])
+                    for acc_ in accs:
+                        boc_api.balance(tok, session["subscriptionId"], acc_["accountId"])
+                        boc_api.statement(tok, session["subscriptionId"], acc_["accountId"])
+                    st.session_state.boc_refreshed = pd.Timestamp.now().strftime("%H:%M:%S")
+                except BaseException as e:          # SystemExit from the adapter too
+                    st.error(f"Live call failed, showing the last saved answers instead. ({e})")
+
+        accs = _read("accounts.json") or []
+        accs = accs if isinstance(accs, list) else accs.get("accounts", [])
+        if accs:
+            when = st.session_state.get("boc_refreshed") or pd.Timestamp(
+                (SAMPLES / "accounts.json").stat().st_mtime, unit="s").strftime("%d %b %H:%M")
+            st.caption(f"Last answer from Bank of Cyprus: {when} (saved, so the demo also works offline)")
+            rows = [{"Account": x.get("accountId"), "Owner": x.get("accountName"), "Type": x.get("accountType"),
+                     "IBAN": x.get("IBAN"), "Currency": x.get("currency"),
+                     "Balance": _find_amount(_read(f"balance_{x.get('accountId')}.json"))} for x in accs]
+            st.dataframe(pd.DataFrame(rows), hide_index=True, **WIDE,
+                         column_config={"Balance": st.column_config.NumberColumn(format="€%.2f")})
+
+            pick = st.selectbox("Transactions of account", [r["Account"] for r in rows])
+            stmt = _read(f"statement_{pick}.json")
+            acc_rec = next(x for x in accs if x.get("accountId") == pick)
+            if stmt:
+                tx = boc_api.statement_to_bank_transactions(stmt, acc_rec)
+                if len(tx):
+                    st.dataframe(tx.sort_values("date", ascending=False), hide_index=True, **WIDE,
+                                 column_config={"date": st.column_config.DateColumn("date", format="DD MMM YYYY"),
+                                                "amount": st.column_config.NumberColumn(format="€%.2f")})
+                    st.caption("Converted live by our BoC adapter into the same bank_transactions table the "
+                               "forecast and payment checks use. Same engine, real bank data.")
+                else:
+                    st.caption("No transactions returned for this account and date range.")
+            else:
+                st.caption("No statement saved for this account yet: press Refresh.")
+        else:
+            st.caption("No saved answers yet: press Refresh from Bank of Cyprus.")
+
+    st.divider()
+    st.markdown("#### 🧾 Jinius: live invoices (integration environment)")
+    from adapters import jinius as jin_api
+    import config as _cfg
+    if not (_cfg.get("JINIUS_CLIENT_ID") and _cfg.get("JINIUS_CLIENT_SECRET")):
+        st.info("Add JINIUS_CLIENT_ID and JINIUS_CLIENT_SECRET (Kyriakou Dairy's Developer settings) to .env.")
+    else:
+        j1, j2 = st.columns([3, 1])
+        if j2.button("🔄 Refresh from Jinius", **WIDE):
+            with st.spinner("Calling Jinius…"):
+                try:
+                    tok_j = jin_api.token()
+                    jin_api.invoices(tok_j, "receivable")
+                    jin_api.invoices(tok_j, "payable")
+                    st.session_state.jin_refreshed = pd.Timestamp.now().strftime("%H:%M:%S")
+                except BaseException as e:
+                    st.error(f"Live call failed, showing the last saved answers instead. ({e})")
+        rec_docs, pay_docs = _read("jinius_receivable.json"), _read("jinius_payable.json")
+        if rec_docs is None and pay_docs is None:
+            j1.caption("No answers saved yet: press Refresh from Jinius.")
+        else:
+            when_j = st.session_state.get("jin_refreshed") or pd.Timestamp(
+                (SAMPLES / "jinius_receivable.json").stat().st_mtime, unit="s").strftime("%d %b %H:%M")
+            rec_t = jin_api.to_table(rec_docs or [], "receivable")
+            pay_t = jin_api.to_table(pay_docs or [], "payable")
+            overdue = rec_t[rec_t.days_overdue > 0] if len(rec_t) else rec_t
+            j1.success(f"Connected ✅ · {len(rec_t)} invoices to customers, {len(pay_t)} from suppliers · "
+                       f"{len(overdue)} overdue · last answer {when_j}")
+            cfg_cols = {"issue_date": st.column_config.DateColumn("issued", format="DD MMM YYYY"),
+                        "due_date": st.column_config.DateColumn("due", format="DD MMM YYYY"),
+                        "amount": st.column_config.NumberColumn(format="€%.2f"),
+                        "paid_so_far": st.column_config.NumberColumn(format="€%.2f")}
+            show_cols = ["invoice_id", "party", "issue_date", "due_date", "amount", "jinius_status", "days_overdue"]
+            jt1, jt2 = st.tabs([f"Customers owe us ({len(rec_t)})", f"We owe suppliers ({len(pay_t)})"])
+            with jt1:
+                if len(rec_t):
+                    st.dataframe(rec_t[show_cols].sort_values("days_overdue", ascending=False), hide_index=True,
+                                 **WIDE, column_config=cfg_cols)
+                    if len(overdue):
+                        worst = overdue.sort_values("days_overdue").iloc[-1]
+                        st.warning(f"From live Jinius data: **{worst.party}** is {worst.days_overdue} days overdue "
+                                   f"on {worst.invoice_id} ({eur(worst.amount)}). The late-payer engine uses these "
+                                   "same fields.")
+                else:
+                    st.caption("No invoices issued yet. Seed demo invoices: `python src/adapters/jinius.py seed`")
+            with jt2:
+                if len(pay_t):
+                    st.dataframe(pay_t[show_cols], hide_index=True, **WIDE, column_config=cfg_cols)
+                else:
+                    st.caption("No supplier invoices received yet.")
+
+    st.divider()
     st.markdown("#### Where the copilot gets its data")
     st.dataframe(pd.DataFrame([
-        {"Source": "Bank of Cyprus (open banking)", "Data": "Accounts, balance, transactions",
-         "Status": "Sandbox: in progress · demo data shown"},
+        {"Source": "Bank of Cyprus (open banking)", "Data": "Accounts, balances, transactions",
+         "Status": "Live sandbox connection" if session else "Sandbox: not linked yet"},
         {"Source": "Jinius", "Data": "Sales & supplier invoices, supplier payments",
-         "Status": "Integration environment: test companies registered"},
+         "Status": "Live integration API (OAuth client credentials, /v3/invoices)"},
         {"Source": "Company register (data.gov.cy)", "Data": "Is the supplier a real, active company?",
-         "Status": "Sample file"},
+         "Status": "Sample extract"},
+        {"Source": "Demo business (Kyriakou Dairy, fictional)", "Data": "The story in this demo",
+         "Status": "Mock data in the same 8-table format"},
     ]), hide_index=True, **WIDE)
-    st.caption(f"Bank transactions loaded: {len(tables['bank_transactions']):,} · "
-               f"invoices: {len(tables['sales_invoices']) + len(tables['purchase_invoices']):,} · "
+    st.caption(f"Demo data loaded: {len(tables['bank_transactions']):,} bank transactions · "
+               f"{len(tables['sales_invoices']) + len(tables['purchase_invoices']):,} invoices · "
                f"balance today {eur(current_balance(tables))}")
 
 
@@ -500,11 +798,16 @@ with tab5:
 # A "chat with your cash" button fixed in the bottom-right corner, available on every screen.
 st.markdown("""
 <style>
+.st-key-card_cash, .st-key-card_safe, .st-key-card_owed {min-height: 375px;}
+.st-key-btn_fix, .st-key-btn_hold, .st-key-btn_rem {margin-top: auto;}
 .st-key-copilot_bubble {position: fixed; bottom: 1.6rem; right: 1.8rem; z-index: 1000; width: auto !important;}
 .st-key-copilot_bubble button {border-radius: 999px; padding: 0.6rem 1.2rem; background: #3F6E9A; color: white;
                                border: none; box-shadow: 0 6px 18px rgba(47,58,72,0.25); font-weight: 600;}
 .st-key-copilot_bubble button:hover {background: #345C82; color: white;}
-[data-testid="stPopoverBody"] {width: 440px; max-width: 92vw;}
+[data-testid="stPopoverBody"] {width: 470px; max-width: 92vw; max-height: 80vh; overflow-y: auto;}
+.st-key-ex_0 button, .st-key-ex_1 button, .st-key-ex_2 button, .st-key-ex_3 button {
+    font-size: 0.82rem; padding: 0.25rem 0.5rem; min-height: 0; border-radius: 999px;}
+.st-key-ex_0 p, .st-key-ex_1 p, .st-key-ex_2 p, .st-key-ex_3 p {font-size: 0.82rem;}
 </style>""", unsafe_allow_html=True)
 
 
@@ -512,22 +815,26 @@ def copilot_panel():
     import config
     from copilot import Engine, ask
 
-    hello = {"English": "Hi Andreas 👋 Ask me about your cash, customers or payments.",
-             "Greek": "Γεια σας Ανδρέα 👋 Ρωτήστε με για τα ταμειακά, τους πελάτες ή τις πληρωμές σας."}[LANG]
-    st.markdown("**💬 Cash & Safety Copilot**")
-    st.caption("Numbers come from the forecast and checks; the AI only explains them.")
+    hello = {"English": "Kalimera, Andreas ☕ Ask me about your cash, customers or payments.",
+             "Greek": "Καλημέρα, Ανδρέα ☕ Ρωτήστε με για τα ταμειακά, τους πελάτες ή τις πληρωμές σας."}[LANG]
+    st.markdown("**☕ Ask Kalimera**")
+    st.caption("Numbers come from your forecast and checks. The AI only explains them.")
     if not config.get("ANTHROPIC_API_KEY"):
         st.warning("Add ANTHROPIC_API_KEY to the .env file to use the copilot.")
         return
     if "chat" not in st.session_state:
         st.session_state.chat, st.session_state.history = [], []
 
-    examples = {"English": ["Can I pay salaries on the 28th?", "Who should I chase today?",
-                            "Which payments should I not make?", "How do I fix my cash gap?"],
-                "Greek": ["Μπορώ να πληρώσω μισθούς στις 28;", "Ποιον πρέπει να κυνηγήσω σήμερα;",
-                          "Ποιες πληρωμές να μην κάνω;", "Πώς καλύπτω το ταμειακό κενό;"]}[LANG]
+    examples = {"English": [("Salaries on the 28th?", "Can I pay salaries on the 28th?"),
+                            ("Who to chase today?", "Who should I chase today?"),
+                            ("Payments to stop?", "Which payments should I not make?"),
+                            ("Fix my cash gap?", "How do I fix my cash gap?")],
+                "Greek": [("Μισθοί στις 28;", "Μπορώ να πληρώσω μισθούς στις 28;"),
+                          ("Ποιον να κυνηγήσω;", "Ποιον πρέπει να κυνηγήσω σήμερα;"),
+                          ("Ποιες πληρωμές να σταματήσω;", "Ποιες πληρωμές να μην κάνω;"),
+                          ("Ταμειακό κενό;", "Πώς καλύπτω το ταμειακό κενό;")]}[LANG]
 
-    box = st.container(height=340)
+    box = st.container(height=250)
     with box:
         st.chat_message("assistant").markdown(hello)
         for role, text in st.session_state.chat:
@@ -535,8 +842,8 @@ def copilot_panel():
 
     c1, c2 = st.columns(2)
     clicked = None
-    for i, q in enumerate(examples):
-        if (c1 if i % 2 == 0 else c2).button(q, key=f"ex_{i}", **WIDE):
+    for i, (label, q) in enumerate(examples):
+        if (c1 if i % 2 == 0 else c2).button(label, key=f"ex_{i}", **WIDE):
             clicked = q
     with st.form("copilot_form", clear_on_submit=True, border=False):
         f1, f2 = st.columns([5, 1])
@@ -564,5 +871,5 @@ def copilot_panel():
 
 
 with st.container(key="copilot_bubble"):
-    with st.popover("💬 Ask the copilot"):
+    with st.popover("☕ Ask Kalimera"):
         copilot_panel()

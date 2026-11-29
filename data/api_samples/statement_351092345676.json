@@ -1,0 +1,15 @@
+{
+  "account": {
+    "bankId": "BCYPCY2N",
+    "accountId": "351092345676",
+    "accountAlias": "DEMETRIS",
+    "accountType": "Fixed Deposit",
+    "accountName": "DEMETRIS KOSTA",
+    "IBAN": "CY96002003510000009234567200",
+    "currency": "EUR",
+    "infoTimeStamp": "1511779237",
+    "maturityDate": "25/10/2018",
+    "lastPaymentDate": "25/10/2018"
+  },
+  "transaction": []
+}

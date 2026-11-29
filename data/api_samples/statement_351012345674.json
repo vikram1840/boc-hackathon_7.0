@@ -1,0 +1,13 @@
+{
+  "account": {
+    "bankId": "BCYPCY2N",
+    "accountId": "351012345674",
+    "accountAlias": "CHRISTOS",
+    "accountType": "30d NOTICE",
+    "accountName": "CHRISTOS SAVVA",
+    "IBAN": "CY56002003510000001234567400",
+    "currency": "EUR",
+    "infoTimeStamp": "1511779237"
+  },
+  "transaction": []
+}

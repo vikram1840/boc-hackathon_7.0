@@ -1,0 +1,26 @@
+[
+  {
+    "bankId": "BCYPCY2N",
+    "accountId": "351012345675",
+    "accountAlias": "ANDREAS",
+    "accountType": "Loan",
+    "accountName": "ANDREAS MICHAEL",
+    "IBAN": "CY11002003510000000012345671",
+    "currency": "EUR",
+    "infoTimeStamp": "1511779237",
+    "maturityDate": "9/11/2019",
+    "lastPaymentDate": "9/11/2019",
+    "nextPaymentDate": "9/12/2018",
+    "remainingInstallments": 6,
+    "balances": [
+      {
+        "amount": 50000,
+        "balanceType": "AVAILABLE"
+      },
+      {
+        "amount": 50000,
+        "balanceType": "CURRENT"
+      }
+    ]
+  }
+]
