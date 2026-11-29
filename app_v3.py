@@ -220,11 +220,22 @@ header[data-testid="stHeader"] {pointer-events: none; background: #FFFFFF;} head
 .k-brand2 .d {font-size: 0.8rem; color: #6A7B80;}
 .k-by {font-size: 0.8rem; color: #6A7B80; text-align: right; margin-top: 0.15rem; padding-bottom: 0.35rem;}
 .st-key-hdr_lang [data-baseweb="select"] > div {border-radius: 999px; background: white; min-height: 2.3rem; font-weight: 700;}
+.st-key-hdr_reset button {border-radius: 999px; min-height: 2.3rem; background: white;}
+.st-key-hdr_reset button p {font-size: 0.85rem; white-space: nowrap;}
 .st-key-hdr_view button p {font-size: 0.9rem; white-space: nowrap;} .st-key-hdr_view [data-testid="stButtonGroup"] > div {flex-wrap: nowrap;}
 </style>""", unsafe_allow_html=True)
 
+def reset_demo():
+    """Put the demo back to its starting state (cards, fixes, what-ifs, checks, payments, reminders)."""
+    for k in list(st.session_state.keys()):
+        k = str(k)
+        if k in ("today_fix", "today_hold", "sel_inv", "sel_od", "req_sent", "erp_on") or \
+                k.startswith(("today_rem_", "ok_", "paid_", "chk_", "rem_", "wis_", "wicb_")):
+            st.session_state.pop(k, None)
+
+
 with st.container(key="hero"):
-    h1, h2, h3 = st.columns([5.7, 2.9, 1.0], vertical_alignment="center")
+    h1, h2, h3, h4 = st.columns([4.8, 2.8, 1.3, 1.1], vertical_alignment="center")
     h1.markdown(f"""<div class="k-brand2">{LOGO}<div><div class="n">Kalimera</div>
 <div class="t">{L("Your business, checked before your first coffee.", "Η επιχείρησή σας, ελεγμένη πριν τον πρώτο σας καφέ.")}</div>
 <div class="d">{L("Cash-flow planning and payment protection for small businesses · by <b>Bank of Cyprus</b>, inside <b>Jinius</b>",
@@ -240,6 +251,9 @@ with st.container(key="hero"):
         except AttributeError:                                     # older Streamlit
             st.radio(L("View", "Προβολή"), list(VIEWS), key="view", format_func=lambda k: VIEWS[k],
                      horizontal=True, label_visibility="collapsed")
+    with h4.container(key="hdr_reset"):
+        st.button("↺ " + L("Reset", "Επαναφορά"), key="btn_reset_today", on_click=reset_demo,
+                  help=L("Reset the demo to its starting state", "Επαναφορά του demo στην αρχική κατάσταση"), **WIDE)
     with h3.container(key="hdr_lang"):
         st.selectbox("Language", ["English", "Ελληνικά"], key="lang", label_visibility="collapsed",
                      format_func=lambda x: "🌐 EN" if x == "English" else "🌐 ΕΛ")
@@ -330,9 +344,10 @@ def show_copyable(text: str):
         st.code(text, language=None)
 
 
-def funding_curve(base, use_inv: bool, use_od: bool):
+def funding_curve(base, use_inv: bool, use_od: bool, plan=None):
     """Balance path with the selected parts of the Bank of Cyprus plan added."""
     b = base[["date", "balance"]].copy()
+    PLAN = plan if plan is not None else globals()["PLAN"]
     if PLAN is None:
         return b
     day = TODAY + pd.Timedelta(days=FUNDING_DELAY_DAYS)
@@ -350,8 +365,9 @@ from actions import ADVANCE_RATE_YEAR, SERVICE_FEE                       # noqa:
 OD_RATE = 0.075           # short overdraft interest, per year (illustrative, bank-style)
 
 
-def offer(use_inv: bool, use_od: bool) -> dict | None:
+def offer(use_inv: bool, use_od: bool, plan=None) -> dict | None:
     """What the owner receives, what it costs and when it is repaid (illustrative terms)."""
+    PLAN = plan if plan is not None else globals()["PLAN"]
     if PLAN is None or not (use_inv or use_od):
         return None
     p = PLAN.summary
@@ -408,19 +424,9 @@ def offer_box(o: dict):
 
 # ================================================================= 1. TODAY
 if PAGE == "today":
-    def reset_demo():
-        """Put the three cards (and everything they change) back to the starting state."""
-        for k in list(st.session_state.keys()):
-            k = str(k)
-            if k in ("today_fix", "today_hold", "sel_inv", "sel_od", "req_sent") or \
-                    k.startswith(("today_rem_", "ok_", "paid_", "chk_", "rem_", "wis_", "wicb_")):
-                st.session_state.pop(k, None)
-
-    g1, g2 = st.columns([6, 1.2], vertical_alignment="bottom")
-    g1.markdown(f"<div class='k-hello'>{L('Kalimera, Andreas ☕', 'Καλημέρα, Ανδρέα ☕')}</div>"
+    st.markdown(f"<div class='k-hello'>{L('Kalimera, Andreas ☕', 'Καλημέρα, Ανδρέα ☕')}</div>"
                 f"<div class='k-sub'>{L('Three things need you today, before your coffee gets cold.', 'Τρία πράγματα σας χρειάζονται σήμερα, πριν κρυώσει ο καφές σας.')}</div>",
                 unsafe_allow_html=True)
-    g2.button("↺ " + L("Reset demo", "Επαναφορά demo"), key="btn_reset_today", on_click=reset_demo, **WIDE)
     c_cash, c_safe, c_owed = st.columns(3, gap="medium")
 
     def spark(daily, color, after=None):
@@ -646,13 +652,17 @@ if PAGE == "plan":
                 wi_levers.setdefault(name, []).extend(val)
             else:
                 wi_levers[name] = val
-    fixed = funding_curve(base, sel_inv, sel_od) if (sel_inv or sel_od) else None
-    wi = None
+    wi, P_USE = None, PLAN
     if wi_levers:
+        # the "what if" changes the forecast, so the Bank of Cyprus plan is re-sized for the new gap
+        from types import SimpleNamespace
         w = apply_whatif(res, wi_levers)
         wi = w.daily[["date", "balance"]].copy()
-        if fixed is not None:                                   # the fix applies on top of the what-if
-            wi["balance"] = wi.balance.values + (fixed.balance.values - base.balance.values)
+        ns = SimpleNamespace(daily=w.daily, events=w.events, at_risk=res.at_risk, summary={**res.summary, **w.summary})
+        P_USE = build_gap_plan(ns, tables) if w.summary["first_negative_date"] else None
+    start_line = wi if wi is not None else base
+    fixed = funding_curve(start_line, sel_inv, sel_od, plan=P_USE) \
+        if (sel_inv or sel_od) and P_USE is not None else None
 
     # ---- the one chart
     with st.container(border=True):
@@ -664,7 +674,8 @@ if PAGE == "plan":
                                 width=2.5 if (fixed is not None or wi is not None) else 3.5,
                                 dash="dot" if (fixed is not None or wi is not None) else "solid"))
         if fixed is not None:
-            f.add_scatter(x=fixed.date, y=fixed.balance, name=L("With the fix", "Με τη λύση"),
+            f.add_scatter(x=fixed.date, y=fixed.balance,
+                          name=L("With the fix" + (" + what if" if wi is not None else ""), "Με τη λύση" + (" + κι αν" if wi is not None else "")),
                           line=dict(color=TEAL, width=3.5))
         if wi is not None:
             f.add_scatter(x=wi.date, y=wi.balance, name=L("With your “what if”", "Με το «κι αν»"),
@@ -683,11 +694,14 @@ if PAGE == "plan":
     # ---- fix it
     with left.container(border=True):
         st.markdown(f"<div class='k-box-h'>🧩 {L('Fix it', 'Η λύση')}</div>", unsafe_allow_html=True)
-        if PLAN is None:
-            st.markdown(L("Nothing to fix.", "Δεν χρειάζεται κάτι."))
+        if P_USE is None:
+            st.markdown(L("Nothing to fix: with these changes you stay positive." if wi is not None else "Nothing to fix.",
+                          "Δεν χρειάζεται κάτι: με αυτές τις αλλαγές μένετε θετικοί." if wi is not None else "Δεν χρειάζεται κάτι."))
         else:
-            p = PLAN.summary
-            if len(PLAN.financed):
+            p = P_USE.summary
+            if wi is not None:
+                st.caption("🔄 " + L("Re-sized for your “what if”.", "Προσαρμοσμένο στο «κι αν» σας."))
+            if len(P_USE.financed):
                 st.checkbox(L(f"Bank of Cyprus pays you {eur(p['advance_total'])} now, on "
                               f"{p['invoices_financed']} invoices your customers already approved",
                               f"Η Τράπεζα Κύπρου σας δίνει {eur(p['advance_total'])} τώρα, για "
@@ -708,7 +722,7 @@ if PAGE == "plan":
                 else:
                     st.markdown(f"<div class='k-result warn'>⚠️ " + L(f"Still short {eur(-low)}.",
                                 f"Λείπουν ακόμη {eur(-low)}.") + "</div>", unsafe_allow_html=True)
-                offer_box(offer(sel_inv, sel_od))
+                offer_box(offer(sel_inv, sel_od, plan=P_USE))
                 if st.button(L("Send request to my bank", "Αποστολή αιτήματος στην τράπεζά μου"),
                              type="primary", key="plan_req"):
                     st.session_state.req_sent = True
@@ -729,8 +743,7 @@ if PAGE == "plan":
                 st.checkbox(L(*lab), value=st.session_state.get(f"wis_{k}", False), key=f"wicb_{k}",
                             on_change=_sync, args=(f"wicb_{k}", f"wis_{k}"))
         if wi is not None:
-            ref = fixed if fixed is not None else base
-            diff = wi.balance.min() - ref.balance.min()
+            diff = wi.balance.min() - base.balance.min()
             if abs(diff) < 1:
                 st.markdown("<div class='k-result ok'>" + L("No real change to your lowest balance.",
                             "Καμία ουσιαστική αλλαγή στο χαμηλότερο υπόλοιπο.") + "</div>", unsafe_allow_html=True)
@@ -752,7 +765,7 @@ if PAGE == "plan":
     horizon = TODAY + pd.Timedelta(days=30)
     bills = res.events[(res.events.amount < 0) & (res.events.source.isin(["obligation", "open purchase invoice"]))
                        & (res.events.date <= horizon)].sort_values("date")
-    path = (fixed if fixed is not None else base).set_index("date").balance
+    path = (fixed if fixed is not None else start_line).set_index("date").balance
     rows_html = ""
     for b in bills.itertuples():
         if b.source == "obligation":
