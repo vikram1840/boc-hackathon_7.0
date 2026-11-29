@@ -29,7 +29,11 @@ from loader import TODAY
 from receivables import late_payer_list, payer_scores
 
 ADVANCE_RATE = 0.80          # bank advances 80% of the invoice value
-FEE_PER_30_DAYS = 0.015      # 1.5% of the advance per 30 days (illustrative pricing)
+FEE_PER_30_DAYS = 0.015      # old alternative-lender style price, kept for reference (not used)
+ADVANCE_RATE_YEAR = 0.065    # interest on the advance, per year, for the days actually used (bank-style pricing)
+SERVICE_FEE = 0.0025         # one-off service fee, 0.25% of the invoice value
+# Benchmarks: new Cyprus loans to companies (up to EUR 1m) ~4.4% a year (CBC, Mar 2026); bank invoice discounting
+# is typically priced 1.5-3% over base. Lower risk here: buyer-approved Jinius invoices, repaid into the BoC account.
 FUNDING_DELAY_DAYS = 2       # money arrives 2 days after the request
 SAFETY_BUFFER = 5_000        # keep at least this much in the account
 MIN_LEAD_DAYS = 10           # only finance invoices expected at least 10 days from now
@@ -83,8 +87,8 @@ def build_gap_plan(res: ForecastResult, tables: dict, today: pd.Timestamp = TODA
         if after.balance.min() >= buffer:
             break
         advance = round(c.invoice_amount * ADVANCE_RATE, 2)
-        periods = max(1, -(-(c.expected_payment - funding_day).days // 30))     # round up to 30-day periods
-        fee = round(advance * FEE_PER_30_DAYS * periods, 2)
+        n_days = max(1, (c.expected_payment - funding_day).days)
+        fee = round(advance * ADVANCE_RATE_YEAR * n_days / 365 + c.invoice_amount * SERVICE_FEE, 2)
         extra += [{"date": funding_day, "amount": advance},                       # bank pays us now
                   {"date": c.expected_payment, "amount": -(advance + fee)}]       # repaid when customer pays
         chosen.append({"invoice_id": c.invoice_id, "customer": c.customer, "invoice_amount": c.invoice_amount,

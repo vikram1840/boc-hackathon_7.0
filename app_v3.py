@@ -137,6 +137,25 @@ button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {backgr
 .k-cust {display: flex; align-items: baseline; gap: 1rem;}
 .k-cust .who {font-size: 1.15rem; font-weight: 700; color: #1E3B42; flex: 1;}
 .k-cust .amt {font-size: 1.3rem; font-weight: 700; color: #C9463E;}
+.k-offer {border-left: 4px solid #17A2AE; background: #F6FBFB; border-radius: 0; padding: 0.8rem 1rem; margin: 0.6rem 0;}
+.k-off-h {font-weight: 700; color: #1E3B42; font-size: 1.05rem; margin-bottom: 0.4rem;}
+.k-off-r {display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid #E3EEF0; font-size: 0.95rem;}
+.k-off-r span:first-child {color: #5F6B74; white-space: nowrap;} .k-off-r span:last-child {text-align: right; color: #1E3B42;}
+.k-off-n {font-size: 0.78rem; color: #7A8590; margin-top: 0.45rem;}
+.k-bills {width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.95rem;}
+.k-bills th {text-align: left; color: #6A7B80; font-weight: 600; font-size: 0.82rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid #E3EEF0;}
+.k-bills td {padding: 0.45rem 0.5rem; border-bottom: 1px solid #F0F4F5; color: #1E3B42;}
+.k-bills .r {text-align: right; font-weight: 600;} .b-ok {color: #0B7A84;} .b-no {color: #C9463E; font-weight: 600;}
+[data-testid="InputInstructions"] {display: none !important;}
+.k-phone {width: 300px; height: 520px; margin: 0 auto; border-radius: 42px; border: 10px solid #1E2A30; position: relative;
+    background: linear-gradient(170deg, #17A2AE 0%, #0B6E77 55%, #12474F 100%); padding: 2.4rem 0.9rem 1rem 0.9rem;
+    box-shadow: 0 14px 34px rgba(30,59,66,0.25); font-family: -apple-system, "Segoe UI", sans-serif;}
+.k-notch {position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 90px; height: 22px; background: #1E2A30; border-radius: 14px;}
+.k-time {text-align: center; color: white; font-size: 3.2rem; font-weight: 300; line-height: 1; margin-top: 0.4rem;}
+.k-date {text-align: center; color: rgba(255,255,255,0.85); font-size: 0.95rem; margin-bottom: 1rem;}
+.k-notif {background: rgba(255,255,255,0.93); border-radius: 18px; padding: 0.65rem 0.8rem; color: #1E3B42; font-size: 0.84rem; line-height: 1.38;}
+.k-nh {display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; font-size: 0.8rem;}
+.k-app {background: #17A2AE; border-radius: 6px; padding: 0 0.25rem;} .k-via {margin-left: auto; color: #7A8590;}
 </style>""", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- left menu
@@ -160,9 +179,6 @@ with st.sidebar:
     st.caption(L("Settings", "Ρυθμίσεις"))
     for _k, _lab in EXTRA.items():
         st.button(_lab[1 if GR else 0], key=f"nav_{_k}", on_click=go_to, args=(_k,), **WIDE)
-    st.radio("Language / Γλώσσα", ["English", "Ελληνικά"], horizontal=True, key="lang")
-    ACC = st.toggle(L("📋 Accountant view (show all details)", "📋 Προβολή λογιστή (όλες οι λεπτομέρειες)"),
-                    key="acc_view")
     apply_holds = st.toggle(L("Keep suspicious payments on hold", "Κράτηση ύποπτων πληρωμών"), value=True,
                             key="holds")
     st.caption(L(f"Demo date {fd(TODAY)} {TODAY.year} · fictional business",
@@ -191,18 +207,43 @@ s = res.summary
 PLAN = build_gap_plan(res, tables) if s["first_negative_date"] else None
 late = late_payer_list(tables)
 
-# ---------------------------------------------------------------- header
-st.markdown(f"""<div class="k-hero"><div class="k-brand">{LOGO}<div>
-<div class="k-name">Kalimera</div>
-<div class="k-tag">{L("Your business, checked before your first coffee.",
-                      "Η επιχείρησή σας, ελεγμένη πριν τον πρώτο σας καφέ.")}</div>
-<div class="k-desc">{L("Cash-flow planning and payment protection for small businesses",
-                       "Προγραμματισμός ταμειακών ροών και προστασία πληρωμών για μικρές επιχειρήσεις")}</div>
-</div></div>
-<div class="k-side">{L("by <b>Bank of Cyprus</b> · inside <b>Jinius</b>",
-                       "από την <b>Τράπεζα Κύπρου</b> · μέσα στο <b>Jinius</b>")}<br>
-<span class="k-pill">Kyriakou Dairy Ltd</span><span class="k-pill">{fds(TODAY)} {TODAY.year}</span></div></div>""",
-            unsafe_allow_html=True)
+# ---------------------------------------------------------------- header (sticky, Jinius-style)
+st.markdown("""<style>
+header[data-testid="stHeader"] {pointer-events: none; background: #FFFFFF;} header[data-testid="stHeader"] * {pointer-events: auto;}
+[data-testid="stLayoutWrapper"]:has(> .st-key-hero), [data-testid="stVerticalBlockBorderWrapper"]:has(> .st-key-hero) {position: sticky; top: 3.2rem; z-index: 990;}
+.st-key-hero {background: #EAF6F7; border: 1px solid #CDEBEE; border-radius: 16px; padding: 0.9rem 1.3rem 1.2rem 1.3rem; min-height: 6.6rem;
+    box-shadow: 0 -1.2rem 0 0.4rem #FFFFFF, 0 6px 16px rgba(30,59,66,0.08); margin-bottom: 0.4rem;}
+.k-brand2 {display: flex; align-items: center; gap: 0.9rem; padding-bottom: 0.35rem;}
+.k-brand2 svg {width: 46px; height: 48px; flex: none;}
+.k-brand2 .n {font-size: 1.75rem; font-weight: 700; color: #1E3B42; line-height: 1;}
+.k-brand2 .t {font-size: 0.95rem; color: #0B7A84; margin-top: 0.2rem;}
+.k-brand2 .d {font-size: 0.8rem; color: #6A7B80;}
+.k-by {font-size: 0.8rem; color: #6A7B80; text-align: right; margin-top: 0.15rem; padding-bottom: 0.35rem;}
+.st-key-hdr_lang [data-baseweb="select"] > div {border-radius: 999px; background: white; min-height: 2.3rem; font-weight: 700;}
+.st-key-hdr_view button p {font-size: 0.9rem; white-space: nowrap;} .st-key-hdr_view [data-testid="stButtonGroup"] > div {flex-wrap: nowrap;}
+</style>""", unsafe_allow_html=True)
+
+with st.container(key="hero"):
+    h1, h2, h3 = st.columns([5.7, 2.9, 1.0], vertical_alignment="center")
+    h1.markdown(f"""<div class="k-brand2">{LOGO}<div><div class="n">Kalimera</div>
+<div class="t">{L("Your business, checked before your first coffee.", "Η επιχείρησή σας, ελεγμένη πριν τον πρώτο σας καφέ.")}</div>
+<div class="d">{L("Cash-flow planning and payment protection for small businesses · by <b>Bank of Cyprus</b>, inside <b>Jinius</b>",
+                  "Προγραμματισμός ταμειακών ροών και προστασία πληρωμών για μικρές επιχειρήσεις · από την <b>Τράπεζα Κύπρου</b>, στο <b>Jinius</b>")}</div></div></div>""",
+                unsafe_allow_html=True)
+    VIEWS = {"owner": L("👤 Owner", "👤 Ιδιοκτήτης"), "accountant": L("📋 Accountant", "📋 Λογιστής")}
+    with h2.container(key="hdr_view"):
+        if "view" not in st.session_state:
+            st.session_state.view = "owner"
+        try:
+            st.segmented_control(L("View", "Προβολή"), list(VIEWS), key="view", format_func=lambda k: VIEWS[k],
+                                 label_visibility="collapsed")
+        except AttributeError:                                     # older Streamlit
+            st.radio(L("View", "Προβολή"), list(VIEWS), key="view", format_func=lambda k: VIEWS[k],
+                     horizontal=True, label_visibility="collapsed")
+    with h3.container(key="hdr_lang"):
+        st.selectbox("Language", ["English", "Ελληνικά"], key="lang", label_visibility="collapsed",
+                     format_func=lambda x: "🌐 EN" if x == "English" else "🌐 ΕΛ")
+ACC = st.session_state.get("view") == "accountant"
 
 # ---------------------------------------------------------------- shared helpers
 REASON = {
@@ -254,7 +295,17 @@ def action_of(row) -> str:
              f"Επιβεβαιώστε το τιμολόγιο με την {row.supplier} πριν πληρώσετε.")
 
 
+def pay_link(lp) -> str:
+    code = "".join(ch for ch in str(lp["name"]).upper() if ch.isalnum())[:10]
+    return L(f"\n\n💳 Pay now by card or bank transfer: https://kalimera.demo/pay/{code}-{int(lp['overdue_amount'])}",
+             f"\n\n💳 Πληρώστε τώρα με κάρτα ή έμβασμα: https://kalimera.demo/pay/{code}-{int(lp['overdue_amount'])}")
+
+
 def reminder_text(lp) -> str:
+    return _reminder_body(lp) + pay_link(lp)
+
+
+def _reminder_body(lp) -> str:
     import config
     from copilot import draft_reminder
     try:
@@ -295,12 +346,81 @@ def funding_curve(base, use_inv: bool, use_od: bool):
 
 
 CHART_CFG = {"displayModeBar": False}
+from actions import ADVANCE_RATE_YEAR, SERVICE_FEE                       # noqa: E402
+OD_RATE = 0.075           # short overdraft interest, per year (illustrative, bank-style)
+
+
+def offer(use_inv: bool, use_od: bool) -> dict | None:
+    """What the owner receives, what it costs and when it is repaid (illustrative terms)."""
+    if PLAN is None or not (use_inv or use_od):
+        return None
+    p = PLAN.summary
+    day = TODAY + pd.Timedelta(days=FUNDING_DELAY_DAYS)
+    end = pd.Timestamp(res.daily.date.max())
+    o = {"day": day, "adv": 0.0, "adv_fee": 0.0, "od": 0.0, "od_int": 0.0, "od_due": end, "inv_from": None,
+         "inv_to": None, "n_inv": 0}
+    if use_inv and len(PLAN.financed):
+        o.update(adv=float(PLAN.financed.advance.sum()), adv_fee=float(PLAN.financed.fee.sum()),
+                 n_inv=len(PLAN.financed), inv_from=pd.Timestamp(PLAN.financed.expected_payment.min()),
+                 inv_to=pd.Timestamp(PLAN.financed.expected_payment.max()))
+    if use_od and p["overdraft_needed"]:
+        o["od"] = float(p["overdraft_needed"])
+        o["od_int"] = round(o["od"] * OD_RATE * (end - day).days / 365, 2)
+    o["receive"] = o["adv"] + o["od"]
+    o["cost"] = o["adv_fee"] + o["od_int"]
+    o["repay"] = o["receive"] + o["cost"]
+    o["pct"] = 100 * o["cost"] / o["receive"] if o["receive"] else 0
+    return o
+
+
+def pct(x: float) -> str:
+    t = (f"{x:.2f}" if abs(x) < 1 else f"{x:.1f}") + "%"
+    return t.replace(".", ",") if GR else t
+
+
+def offer_box(o: dict):
+    rows = [(L("Money you receive", "Ποσό που λαμβάνετε"), f"<b>{eur(o['receive'])}</b> · "
+             + L(f"on {fd(o['day'])}", f"στις {fd(o['day'])}"))]
+    if o["adv"]:
+        rows.append((L("Invoice advance", "Προκαταβολή τιμολογίων"),
+                     L(f"{eur(o['adv'])} on {o['n_inv']} approved invoices · interest {pct(ADVANCE_RATE_YEAR * 100)} a year "
+                       f"+ {pct(SERVICE_FEE * 100)} service fee = <b>{eur(o['adv_fee'])}</b>",
+                       f"{eur(o['adv'])} σε {o['n_inv']} εγκεκριμένα τιμολόγια · τόκος {pct(ADVANCE_RATE_YEAR * 100)} ετησίως "
+                       f"+ {pct(SERVICE_FEE * 100)} προμήθεια = <b>{eur(o['adv_fee'])}</b>")))
+    if o["od"]:
+        rows.append((L("Overdraft", "Παρατράβηγμα"),
+                     L(f"{eur(o['od'])} · interest {pct(OD_RATE * 100)} a year = <b>{eur(o['od_int'])}</b>",
+                       f"{eur(o['od'])} · τόκος {pct(OD_RATE * 100)} ετησίως = <b>{eur(o['od_int'])}</b>")))
+    rows.append((L("Total borrowing cost", "Συνολικό κόστος δανεισμού"),
+                  f"<b>{eur(o['cost'])}</b> ({pct(o['pct'])} " + L("of the amount", "του ποσού") + ")"))
+    rows.append((L("Total repayment", "Συνολική αποπληρωμή"), f"<b>{eur(o['repay'])}</b>"))
+    due = []
+    if o["adv"]:
+        due.append(L(f"invoices: automatically when your customers pay ({fds(o['inv_from'])} – {fds(o['inv_to'])})",
+                     f"τιμολόγια: αυτόματα όταν πληρώσουν οι πελάτες σας ({fds(o['inv_from'])} – {fds(o['inv_to'])})"))
+    if o["od"]:
+        due.append(L(f"overdraft: by {fd(o['od_due'])}", f"παρατράβηγμα: έως {fd(o['od_due'])}"))
+    rows.append((L("Repayment due", "Αποπληρωμή"), "<br>".join(due)))
+    html = "".join(f"<div class='k-off-r'><span>{a}</span><span>{b}</span></div>" for a, b in rows)
+    st.markdown(f"<div class='k-offer'><div class='k-off-h'>🏦 {L('Bank of Cyprus offer to cover your gap', 'Προσφορά Τράπεζας Κύπρου για το κενό σας')}</div>"
+                f"{html}<div class='k-off-n'>{L('Illustrative terms, not a binding offer. Final terms after Bank of Cyprus approval.', 'Ενδεικτικοί όροι, όχι δεσμευτική προσφορά. Τελικοί όροι μετά από έγκριση της Τράπεζας Κύπρου.')}</div></div>",
+                unsafe_allow_html=True)
 
 # ================================================================= 1. TODAY
 if PAGE == "today":
-    st.markdown(f"<div class='k-hello'>{L('Kalimera, Andreas ☕', 'Καλημέρα, Ανδρέα ☕')}</div>"
+    def reset_demo():
+        """Put the three cards (and everything they change) back to the starting state."""
+        for k in list(st.session_state.keys()):
+            k = str(k)
+            if k in ("today_fix", "today_hold", "sel_inv", "sel_od", "req_sent") or \
+                    k.startswith(("today_rem_", "ok_", "paid_", "chk_", "rem_", "wis_", "wicb_")):
+                st.session_state.pop(k, None)
+
+    g1, g2 = st.columns([6, 1.2], vertical_alignment="bottom")
+    g1.markdown(f"<div class='k-hello'>{L('Kalimera, Andreas ☕', 'Καλημέρα, Ανδρέα ☕')}</div>"
                 f"<div class='k-sub'>{L('Three things need you today, before your coffee gets cold.', 'Τρία πράγματα σας χρειάζονται σήμερα, πριν κρυώσει ο καφές σας.')}</div>",
                 unsafe_allow_html=True)
+    g2.button("↺ " + L("Reset demo", "Επαναφορά demo"), key="btn_reset_today", on_click=reset_demo, **WIDE)
     c_cash, c_safe, c_owed = st.columns(3, gap="medium")
 
     def spark(daily, color, after=None):
@@ -333,13 +453,16 @@ if PAGE == "today":
                     st.session_state.sel_inv = st.session_state.sel_od = True
                     st.rerun()
             else:
+                o = offer(True, True)
                 st.markdown(f"<div class='k-done'>✅ <b>{L('Gap closed.', 'Το κενό καλύφθηκε.')}</b> "
                             + L(f"Bank of Cyprus advances {eur(p['advance_total'])} on {p['invoices_financed']} "
-                                f"Jinius invoices + {eur(p['overdraft_needed'])} overdraft.",
+                                f"Jinius invoices + {eur(p['overdraft_needed'])} overdraft. "
+                                f"<b>Cost {eur(o['cost'])}</b> ({pct(o['pct'])}).",
                                 f"Η Τράπεζα Κύπρου προκαταβάλλει {eur(p['advance_total'])} σε "
                                 f"{p['invoices_financed']} τιμολόγια Jinius + {eur(p['overdraft_needed'])} "
-                                f"παρατράβηγμα.") + "</div>", unsafe_allow_html=True)
-                st.button(L("Open my money plan →", "Άνοιγμα του πλάνου μου →"), key="today_to_plan",
+                                f"παρατράβηγμα. <b>Κόστος {eur(o['cost'])}</b> ({pct(o['pct'])}).") + "</div>",
+                            unsafe_allow_html=True)
+                st.button(L("See the full offer →", "Δείτε όλη την προσφορά →"), key="today_to_plan",
                           on_click=go_to, args=("plan",))
         else:
             st.markdown(f"<div class='k-big'>{L('Your money is fine', 'Τα χρήματά σας επαρκούν')}</div>",
@@ -403,11 +526,77 @@ if PAGE == "today":
             st.markdown(f"<div class='k-big'>{L('Nobody is late', 'Κανείς δεν καθυστερεί')}</div>",
                         unsafe_allow_html=True)
 
-    if any(st.session_state.get(k) for k in ("today_fix", "today_hold", "today_rem_English", "today_rem_Greek")):
-        if st.button("↺ " + L("Reset demo", "Επαναφορά demo"), key="btn_reset_today"):
-            for k in ("today_fix", "today_hold", "today_rem_English", "today_rem_Greek", "sel_inv", "sel_od"):
-                st.session_state.pop(k, None)
-            st.rerun()
+    # ---- the morning message on the owner's phone
+    def morning_text() -> str:
+        lines = [L("☕ Kalimera Andreas!", "☕ Καλημέρα Ανδρέα!")]
+        if s["first_negative_date"]:
+            lines.append(L(f"💶 Cash: you run short on {fd(s['first_negative_date'])} ({eur(s['lowest_balance'])}). "
+                           f"Bank of Cyprus can cover it: tap to see the offer.",
+                           f"💶 Χρήματα: σας λείπουν στις {fd(s['first_negative_date'])} ({eur(s['lowest_balance'])}). "
+                           f"Η Τράπεζα Κύπρου μπορεί να το καλύψει: δείτε την προσφορά."))
+        else:
+            lines.append(L("💶 Cash: you're fine for the next 60 days.", "💶 Χρήματα: είστε εντάξει για 60 ημέρες."))
+        rk = scored[(scored.decision == "HOLD") & ~scored.payment_id.isin(confirmed)]
+        if len(rk):
+            top = rk.sort_values("risk_score", ascending=False).iloc[0]
+            lines.append(L(f"🛡️ {len(rk)} payments on hold ({eur(rk.amount.sum())}). Don't pay {top.supplier} "
+                           f"until you call them.",
+                           f"🛡️ {len(rk)} πληρωμές σε αναμονή ({eur(rk.amount.sum())}). Μην πληρώσετε την {top.supplier} "
+                           f"πριν τους τηλεφωνήσετε."))
+        if len(late):
+            lp = late.sort_values("overdue_amount", ascending=False).iloc[0]
+            lines.append(L(f"⏰ {lp['name']} owes you {eur(lp['overdue_amount'])} ({int(lp['max_days_overdue'])} days late).",
+                           f"⏰ Η {lp['name']} σας χρωστάει {eur(lp['overdue_amount'])} ({int(lp['max_days_overdue'])} ημέρες "
+                           f"καθυστέρηση)."))
+        lines.append(L("Open Kalimera →", "Άνοιγμα Kalimera →"))
+        return "\n".join(lines)
+
+    st.markdown(f"<div class='k-box-h' style='margin-top:1.4rem'>📱 {L('Your morning message', 'Το πρωινό σας μήνυμα')}</div>"
+                f"<div class='k-sub'>{L('Andreas, no app to open. Kalimera arrives with your coffee ☕', 'Ανδρέα, δεν χρειάζεται να ανοίξεις τίποτα. Το Kalimera έρχεται μαζί με τον καφέ σου ☕')}</div>",
+                unsafe_allow_html=True)
+    msg = morning_text()
+    ph, cfg = st.columns([1, 1.25], gap="large")
+    chan = st.session_state.get("mm_channel", "Viber")
+    when = st.session_state.get("mm_time", "08:00")
+    body = msg.replace("\n", "<br>")
+    ph.markdown(f"""<div class="k-phone"><div class="k-notch"></div>
+<div class="k-time">{when}</div><div class="k-date">{fd(TODAY)}</div>
+<div class="k-notif"><div class="k-nh"><span class="k-app">☕</span><b>{'Kalimera' if chan != 'Email' else 'Email · Kalimera'}</b>
+<span class="k-via">{chan} · {L('now', 'τώρα')}</span></div><div class="k-nb">{body}</div></div></div>""",
+                unsafe_allow_html=True)
+    with cfg:
+        with st.container(border=True):
+            st.radio(L("Send it by", "Αποστολή μέσω"), ["Viber", "SMS", "Email", L("Push", "Push")], key="mm_channel",
+                     horizontal=True)
+            st.selectbox(L("Every morning at", "Κάθε πρωί στις"), ["07:00", "07:30", "08:00", "08:30", "09:00"],
+                         index=2, key="mm_time")
+            st.toggle(L("Send me this every working day", "Στείλτε μου το κάθε εργάσιμη"), value=True, key="mm_on")
+            import config
+            topic = config.get("NTFY_TOPIC")
+            if st.button("📲 " + L("Send to my phone now", "Αποστολή στο κινητό μου τώρα"), type="primary",
+                         key="mm_send"):
+                if topic:
+                    try:
+                        import requests
+                        r = requests.post(f"https://ntfy.sh/{topic}", data=msg.encode("utf-8"),
+                                          headers={"Title": "Kalimera", "Tags": "coffee", "Priority": "high"},
+                                          timeout=6)
+                        if r.ok:
+                            st.success(L("Sent. Check your phone 📳", "Στάλθηκε. Δείτε το κινητό σας 📳"))
+                        else:
+                            st.warning(L(f"The push service answered {r.status_code}. The preview shows the message.",
+                                         f"Η υπηρεσία απάντησε {r.status_code}. Η προεπισκόπηση δείχνει το μήνυμα."))
+                    except Exception:
+                        st.warning(L("No internet connection to the push service. The preview shows the message.",
+                                     "Δεν υπάρχει σύνδεση με την υπηρεσία. Η προεπισκόπηση δείχνει το μήνυμα."))
+                else:
+                    st.info(L("Demo mode: add NTFY_TOPIC to .env to send a real push to your phone.",
+                              "Λειτουργία demo: προσθέστε NTFY_TOPIC στο .env για πραγματική αποστολή."))
+            st.caption(L("Numbers are computed by Kalimera, not written by the AI. In production the message goes "
+                         "through Bank of Cyprus channels (app notification, Viber, SMS, email).",
+                         "Οι αριθμοί υπολογίζονται από το Kalimera, όχι από την AI. Σε παραγωγή το μήνυμα στέλνεται "
+                         "μέσω των καναλιών της Τράπεζας Κύπρου (ειδοποίηση εφαρμογής, Viber, SMS, email)."))
+
 
 # ================================================================= 2. MY MONEY PLAN
 WHATIF = [
@@ -445,8 +634,18 @@ if PAGE == "plan":
                 "<b class='good'>Ναι.</b> Τα χρήματά σας επαρκούν για τις επόμενες 60 ημέρες."))
 
     sel_inv, sel_od = st.session_state.get("sel_inv", False), st.session_state.get("sel_od", False)
-    wi_key = st.session_state.get("wi_pick", "none")
-    wi_levers = dict((k, lev) for k, _, lev in WHATIF)[wi_key]
+    wi_sel = [k for k, _, lev in WHATIF if lev and st.session_state.get(f"wis_{k}")]
+    wi_levers = None
+    for k in wi_sel:                                            # several "what ifs" combine into one scenario
+        lev = dict((kk, ll) for kk, _, ll in WHATIF)[k]
+        wi_levers = wi_levers or {}
+        for name, val in lev.items():
+            if isinstance(val, dict):
+                wi_levers.setdefault(name, {}).update(val)
+            elif isinstance(val, list):
+                wi_levers.setdefault(name, []).extend(val)
+            else:
+                wi_levers[name] = val
     fixed = funding_curve(base, sel_inv, sel_od) if (sel_inv or sel_od) else None
     wi = None
     if wi_levers:
@@ -474,7 +673,7 @@ if PAGE == "plan":
         f.add_annotation(x=TODAY, y=1, yref="paper", text=L("today", "σήμερα"), showarrow=False,
                          xanchor="left", font=dict(color="#6A7B80"))
         f.add_hline(y=0, line_color="#C9CED6", line_dash="dot")
-        f.update_layout(height=380, plot_bgcolor="white", paper_bgcolor="white", font=dict(size=14),
+        f.update_layout(height=270, plot_bgcolor="white", paper_bgcolor="white", font=dict(size=13),
                         margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.12, x=1, xanchor="right"),
                         yaxis=dict(title="€", gridcolor="#EEF1F4", zeroline=False),
                         xaxis=dict(showgrid=False, tickformat="%d/%m"))
@@ -509,6 +708,7 @@ if PAGE == "plan":
                 else:
                     st.markdown(f"<div class='k-result warn'>⚠️ " + L(f"Still short {eur(-low)}.",
                                 f"Λείπουν ακόμη {eur(-low)}.") + "</div>", unsafe_allow_html=True)
+                offer_box(offer(sel_inv, sel_od))
                 if st.button(L("Send request to my bank", "Αποστολή αιτήματος στην τράπεζά μου"),
                              type="primary", key="plan_req"):
                     st.session_state.req_sent = True
@@ -520,15 +720,14 @@ if PAGE == "plan":
             else:
                 st.caption(L("Tick an option to see the effect on the chart.",
                              "Επιλέξτε για να δείτε την επίδραση στο γράφημα."))
-            st.caption(L("Illustrative terms, not a Bank of Cyprus offer.",
-                         "Ενδεικτικοί όροι, όχι προσφορά της Τράπεζας Κύπρου."))
     # ---- what if
     with right.container(border=True):
         st.markdown(f"<div class='k-box-h'>🤔 {L('What if…?', 'Κι αν…;')}</div>", unsafe_allow_html=True)
-        keys = [k for k, _, _ in WHATIF]
-        labels = {k: L(*lab) for k, lab, _ in WHATIF}
-        st.radio(L("What if", "Κι αν"), keys, key="wi_pick", format_func=lambda k: labels[k],
-                 label_visibility="collapsed")
+        st.caption(L("Tick one or more.", "Επιλέξτε ένα ή περισσότερα."))
+        for k, lab, lev in WHATIF:
+            if lev:
+                st.checkbox(L(*lab), value=st.session_state.get(f"wis_{k}", False), key=f"wicb_{k}",
+                            on_change=_sync, args=(f"wicb_{k}", f"wis_{k}"))
         if wi is not None:
             ref = fixed if fixed is not None else base
             diff = wi.balance.min() - ref.balance.min()
@@ -543,6 +742,41 @@ if PAGE == "plan":
                 st.markdown("<div class='k-result amber'>⚠️ " + L(f"You'd be short {eur(-diff)} more at the lowest point.",
                             f"Θα σας λείπουν {eur(-diff)} επιπλέον στο χαμηλότερο σημείο.") + "</div>",
                             unsafe_allow_html=True)
+
+    # ---- bills coming up
+    BILL_GR = {"Salaries (14 staff)": "Μισθοί (14 υπάλληλοι)", "Social insurance & GHS": "Κοινωνικές Ασφαλίσεις & ΓεΣΥ",
+               "Rent: production unit": "Ενοίκιο μονάδας παραγωγής", "Bank of Cyprus loan repayment": "Δόση δανείου Τράπεζας Κύπρου",
+               "Electricity": "Ρεύμα (ΑΗΚ)", "Water": "Νερό", "VAT payment": "Πληρωμή ΦΠΑ",
+               "Equipment & product insurance": "Ασφάλιση εξοπλισμού και προϊόντων", "Bank fees": "Τραπεζικά τέλη"}
+    ICON = {"payroll": "👥", "tax": "🏛️", "rent": "🏠", "loan": "🏦", "utilities": "💡", "insurance": "🛡️", "bank": "🏦"}
+    horizon = TODAY + pd.Timedelta(days=30)
+    bills = res.events[(res.events.amount < 0) & (res.events.source.isin(["obligation", "open purchase invoice"]))
+                       & (res.events.date <= horizon)].sort_values("date")
+    path = (fixed if fixed is not None else base).set_index("date").balance
+    rows_html = ""
+    for b in bills.itertuples():
+        if b.source == "obligation":
+            what = f"{ICON.get(b.category, '📄')} " + (BILL_GR.get(b.detail, b.detail) if GR else b.detail)
+        else:
+            what = f"🏭 {b.party} · " + L("invoice", "τιμολόγιο") + f" {b.detail}"
+        bal = float(path.get(pd.Timestamp(b.date), 0))
+        ok = bal >= 0
+        status = (f"<span class='b-ok'>✅ {L('Covered', 'Καλύπτεται')}</span>" if ok
+                  else f"<span class='b-no'>⚠️ {L('Not enough money that day', 'Δεν φτάνουν τα χρήματα')}</span>")
+        rows_html += (f"<tr><td>{fds(b.date)}</td><td>{what}</td><td class='r'>{eur(-b.amount)}</td>"
+                      f"<td>{status}</td></tr>")
+    n_short = int(sum(float(path.get(pd.Timestamp(d), 0)) < 0 for d in bills.date))
+    with st.container(border=True):
+        st.markdown(f"<div class='k-box-h'>📅 {L('Bills in the next 30 days', 'Λογαριασμοί τις επόμενες 30 ημέρες')}</div>"
+                    + L(f"{len(bills)} bills · {eur(-bills.amount.sum())} in total · ",
+                        f"{len(bills)} λογαριασμοί · {eur(-bills.amount.sum())} συνολικά · ")
+                    + (f"<b style='color:#C9463E'>{L(f'{n_short} not covered', f'{n_short} δεν καλύπτονται')}</b>" if n_short
+                       else f"<b style='color:#0B7A84'>{L('all covered', 'όλοι καλύπτονται')}</b>")
+                    + f"<table class='k-bills'><tr><th>{L('Date', 'Ημ/νία')}</th><th>{L('What', 'Τι')}</th>"
+                    f"<th class='r'>{L('Amount', 'Ποσό')}</th><th></th></tr>{rows_html}</table>",
+                    unsafe_allow_html=True)
+        st.caption(L("Suspicious supplier payments on hold are not listed. Tick “Fix it” to see which bills become covered.",
+                     "Οι ύποπτες πληρωμές σε αναμονή δεν εμφανίζονται. Επιλέξτε «Η λύση» για να δείτε ποιοι καλύπτονται."))
 
     # ---- accountant
     with details():
@@ -568,6 +802,8 @@ if PAGE == "plan":
                      column_config={c: st.column_config.NumberColumn(format="%.0f") for c in
                                     [L("Money in €", "Έσοδα €"), L("Money out €", "Έξοδα €"),
                                      L("Balance at week end €", "Υπόλοιπο τέλους εβδομάδας €")]})
+        st.download_button("⬇️ " + L("Export for Excel (CSV)", "Εξαγωγή για Excel (CSV)"),
+                           wk.to_csv(index=False).encode("utf-8-sig"), "kalimera_cash_by_week.csv", key="dl_weeks")
         st.caption(L(f"{len(held)} suspicious supplier payments are left out while on hold. Forecast from bank "
                      "transactions, open Jinius invoices and regular bills.",
                      f"{len(held)} ύποπτες πληρωμές προμηθευτών δεν υπολογίζονται όσο είναι σε αναμονή. Πρόβλεψη "
@@ -614,6 +850,8 @@ if PAGE == "customers":
     with details():
         full = payer_scores(tables)
         st.dataframe(full, hide_index=True, **WIDE)
+        st.download_button("⬇️ " + L("Export for Excel (CSV)", "Εξαγωγή για Excel (CSV)"),
+                           full.to_csv(index=False).encode("utf-8-sig"), "kalimera_customers.csv", key="dl_cust")
         st.caption(L("Rating: 🙂 Reliable = pays close to terms (can be financed) · 😐 Slow · 😟 Worrying.",
                      "Αξιολόγηση: 🙂 Αξιόπιστος = πληρώνει κοντά στους όρους (χρηματοδοτείται) · 😐 Αργός · "
                      "😟 Ανησυχητικός."))
@@ -646,6 +884,14 @@ if PAGE == "suppliers":
             else:
                 st.markdown(f"<div class='k-why'>{L('Known supplier, usual bank account and amount.', 'Γνωστός προμηθευτής, συνήθης λογαριασμός και ποσό.')}</div>",
                             unsafe_allow_html=True)
+            if dec == "PAY":
+                if st.session_state.get(f"paid_{r.payment_id}"):
+                    st.markdown(f"<div class='k-do'>✅ {L(f'Paid {eur(r.amount)} through Bank of Cyprus (demo).', f'Πληρώθηκαν {eur(r.amount)} μέσω Τράπεζας Κύπρου (demo).')}</div>",
+                                unsafe_allow_html=True)
+                elif st.button("💳 " + L(f"Pay {eur(r.amount)} now", f"Πληρωμή {eur(r.amount)} τώρα"),
+                               key=f"pay_{r.payment_id}"):
+                    st.session_state[f"paid_{r.payment_id}"] = True
+                    st.rerun()
             if dec != "PAY" or ACC:
                 with details():
                     st.caption(f"{L('Invoice', 'Τιμολόγιο')} {r.supplier_invoice_no} · IBAN {r.iban} · "
@@ -715,12 +961,57 @@ if PAGE == "suppliers":
             "reason": L("Reason", "Αιτία"), "action_taken": L("Action taken", "Ενέργεια"),
             "status": L("Status", "Κατάσταση")}), hide_index=True, **WIDE,
             column_config={L("Date", "Ημερομηνία"): st.column_config.DateColumn(format="DD/MM/YYYY")})
+        st.download_button("⬇️ " + L("Export for Excel (CSV)", "Εξαγωγή για Excel (CSV)"),
+                           log.to_csv(index=False).encode("utf-8-sig"), "kalimera_payment_checks.csv", key="dl_log")
 
 
 if PAGE == "data":
     title(L("Connected accounts", "Συνδεδεμένοι λογαριασμοί"),
           L("Where Kalimera gets its numbers: your bank, Jinius and demo data.",
             "Από πού παίρνει τα στοιχεία το Kalimera: τράπεζα, Jinius και δεδομένα demo."))
+    with st.container(border=True):
+        st.markdown(f"<div class='k-box-h'>🧾 {L('Your accounting system (ERP)', 'Το λογιστικό σας σύστημα (ERP)')}</div>",
+                    unsafe_allow_html=True)
+        st.caption(L("Customers, suppliers and open invoices that are not in Jinius come from your accounting system. "
+                     "Kalimera checks them against real bank movements before they count in the forecast.",
+                     "Πελάτες, προμηθευτές και ανοιχτά τιμολόγια που δεν είναι στο Jinius έρχονται από το λογιστικό σας "
+                     "σύστημα. Το Kalimera τα ελέγχει με τις πραγματικές τραπεζικές κινήσεις πριν μπουν στην πρόβλεψη."))
+        e1, e2 = st.columns(2, gap="medium")
+        with e1:
+            st.markdown("**" + L("Option 1: connect your ERP", "Επιλογή 1: σύνδεση ERP") + "**")
+            erp = st.selectbox(L("System", "Σύστημα"), ["SoftOne", "Entersoft", "Pylon (Epsilon)", "SAP Business One",
+                                                       "Xero", "QuickBooks"], key="erp_sys")
+            if st.button(L("Connect (demo)", "Σύνδεση (demo)"), key="erp_connect"):
+                st.session_state.erp_on = erp
+            if st.session_state.get("erp_on"):
+                st.success(L(f"Connected to {st.session_state.erp_on} (demo). Imported "
+                             f"{len(tables['customers'])} customers, {len(tables['suppliers'])} suppliers, "
+                             f"{len(tables['sales_invoices'])} sales and {len(tables['purchase_invoices'])} supplier "
+                             f"invoices. Read-only, with your consent.",
+                             f"Συνδέθηκε με {st.session_state.erp_on} (demo). Εισήχθησαν {len(tables['customers'])} "
+                             f"πελάτες, {len(tables['suppliers'])} προμηθευτές, {len(tables['sales_invoices'])} "
+                             f"τιμολόγια πωλήσεων και {len(tables['purchase_invoices'])} τιμολόγια προμηθευτών. "
+                             f"Μόνο ανάγνωση, με τη συγκατάθεσή σας."))
+        with e2:
+            st.markdown("**" + L("Option 2: upload an export (CSV or Excel)", "Επιλογή 2: ανέβασμα αρχείου (CSV ή Excel)") + "**")
+            up = st.file_uploader(L("Invoices, customers or suppliers", "Τιμολόγια, πελάτες ή προμηθευτές"),
+                                  type=["csv", "xlsx"], key="erp_file")
+            st.download_button(L("Download a sample export", "Λήψη δείγματος αρχείου"),
+                               tables["sales_invoices"].head(50).to_csv(index=False).encode(),
+                               "kyriakou_sales_invoices_sample.csv", key="erp_sample")
+            if up is not None:
+                try:
+                    df_up = pd.read_csv(up) if up.name.lower().endswith(".csv") else pd.read_excel(up)
+                    st.success(L(f"Read {len(df_up)} rows, {len(df_up.columns)} columns. Mapped to Kalimera's "
+                                 "standard tables.", f"Διαβάστηκαν {len(df_up)} γραμμές, {len(df_up.columns)} "
+                                 "στήλες. Αντιστοιχίστηκαν στους πίνακες του Kalimera."))
+                    st.dataframe(df_up.head(8), hide_index=True, **WIDE)
+                except Exception as e:
+                    st.error(L(f"Could not read the file: {e}", f"Δεν ήταν δυνατή η ανάγνωση: {e}"))
+        st.caption(L("Trust order: bank transactions (money that moved) → Jinius invoices approved by both sides → "
+                     "ERP data, checked against the bank.",
+                     "Σειρά εμπιστοσύνης: τραπεζικές κινήσεις → τιμολόγια Jinius εγκεκριμένα και από τις δύο πλευρές → "
+                     "δεδομένα ERP, ελεγμένα με την τράπεζα."))
     import json as _json
 
     from adapters import boc as boc_api
@@ -876,7 +1167,7 @@ if PAGE == "data":
 # A "chat with your cash" button fixed in the bottom-right corner, available on every screen.
 st.markdown("""
 <style>
-.st-key-card_cash, .st-key-card_safe, .st-key-card_owed {min-height: 375px;}
+.st-key-card_cash, .st-key-card_safe, .st-key-card_owed {min-height: 400px;}
 .st-key-btn_fix, .st-key-btn_hold, .st-key-btn_rem {margin-top: auto;}
 .st-key-copilot_bubble {position: fixed; bottom: 1.6rem; right: 1.8rem; z-index: 1000; width: auto !important;}
 .st-key-copilot_bubble button {border-radius: 999px; padding: 0.6rem 1.2rem; background: #17A2AE; color: white;
